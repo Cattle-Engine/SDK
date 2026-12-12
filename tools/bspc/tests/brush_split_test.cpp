@@ -1,3 +1,4 @@
+#include "ce_bspc/bsp/vis.hpp"
 #include "ce_bspc/geometry/brush.hpp"
 #include "ce_bspc/bsp/bsp_tree.hpp"
 #include "ce_bspc/bsp/portal.hpp"
@@ -1045,6 +1046,103 @@ int main() {
         Require(!OriginReachesOutside(rotated), "rotated room should not leak");
 
         std::cout << "Leaf connectivity tests passed.\n";
+    }
+
+    {
+        // A slightly tilted brush far from the origin: its side planes snap to
+        // the axes, and geometry must be built from those same snapped planes.
+        // This used to recurse until the builder hit its depth limit.
+        Brush tilted;
+        tilted.contents = 1;
+        const glm::quat rotation = glm::angleAxis(
+            0.002f, glm::normalize(glm::vec3(1.0f, 0.0f, 1.0f)));
+
+        for (int axis = 0; axis < 3; ++axis) {
+            for (const float sign : {1.0f, -1.0f}) {
+                Plane plane;
+                plane.normal[axis] = sign;
+                plane.distance = 4.0f;
+                plane.Rotate(rotation);
+                plane.Translate(glm::vec3(60.0f, 40.0f, 50.0f));
+                tilted.sides.push_back({plane});
+            }
+        }
+
+        Require(!BuildBspTree({tilted}).HasError(),
+            "slightly tilted brush should build");
+    }
+
+    // ---- PVS ----
+    {
+        const auto box = [](glm::vec3 a, glm::vec3 b) {
+            Brush brush;
+            brush.contents = 1;
+            brush.sides = {
+                {{{1, 0, 0}, b.x}}, {{{-1, 0, 0}, -a.x}},
+                {{{0, 1, 0}, b.y}}, {{{0, -1, 0}, -a.y}},
+                {{{0, 0, 1}, b.z}}, {{{0, 0, -1}, -a.z}},
+            };
+            return brush;
+        };
+
+        // A sealed zigzag corridor: the two ends cannot see each other.
+        std::vector<Brush> maze = {
+            box({-132, -132, -36}, {132, 132, -32}),
+            box({-132, -132, 32}, {132, 132, 36}),
+            box({-132, -132, -32}, {-128, 132, 32}),
+            box({128, -132, -32}, {132, 132, 32}),
+            box({-128, -132, -32}, {128, -128, 32}),
+            box({-128, 128, -32}, {128, 132, 32}),
+            box({-68, -128, -32}, {-60, 96, 32}),
+            box({-4, -96, -32}, {4, 128, 32}),
+            box({60, -128, -32}, {68, 96, 32}),
+        };
+
+        const auto tree = BuildBspTree(maze);
+        Require(!tree.HasError(), "vis maze should build");
+        const auto graph = BuildPortalGraph(tree.Value(), glm::vec3(200.0f), 0.01f);
+        Require(!graph.HasError(), "vis maze portals should build");
+        const auto result = BuildVis(tree.Value(), graph.Value());
+        Require(!result.HasError(), "vis should build");
+        const VisData& vis = result.Value();
+
+        const auto cluster_at = [&](const glm::vec3& point) {
+            int32_t index = 0;
+
+            while (tree.Value().nodes[index].plane_index != -1) {
+                const BspNode& node = tree.Value().nodes[index];
+                const bool front = GetNodePlane(tree.Value(), node)
+                    .SignedDistance(point) > 0.0f;
+                index = node.children[front ? 0 : 1];
+            }
+
+            return vis.node_cluster[index];
+        };
+
+        const int32_t left = cluster_at({-100.0f, 1.0f, 1.0f});
+        const int32_t middle = cluster_at({-30.0f, 1.0f, 1.0f});
+        const int32_t right = cluster_at({100.0f, 1.0f, 1.0f});
+
+        Require(vis.CanSee(left, left), "a cluster sees itself");
+        Require(!vis.CanSee(left, right), "corridor ends must be hidden");
+        Require(vis.CanSee(left, middle) == vis.CanSee(middle, left),
+            "visibility must be symmetric");
+
+        const std::vector<uint8_t> lump = SerializeVis(vis);
+        std::vector<uint8_t> row;
+
+        for (uint32_t c = 0; c < vis.cluster_count; ++c) {
+            Require(DecompressVisRow(lump.data(), lump.size(), c, row),
+                "vis row should decompress");
+            Require(std::equal(row.begin(), row.end(),
+                vis.bits.begin() + c * vis.RowBytes()),
+                "vis row should round trip");
+        }
+
+        Require(!DecompressVisRow(lump.data(), 3, 0, row),
+            "truncated vis lump should be rejected");
+
+        std::cout << "PVS tests passed.\n";
     }
 
     std::cout << "All brush split and BSP tests passed.\n";

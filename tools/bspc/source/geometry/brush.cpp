@@ -267,6 +267,12 @@ namespace CE::BSPC {
     }
 
     GeometricBrush MakeGeometricBrush(Brush brush, float epsilon) {
+        // Geometry and the BSP builder must see the same planes. Normalize()
+        // can snap a normal, so do it before any windings are generated.
+        for (BrushSide& side : brush.sides) {
+            side.plane.Normalize();
+        }
+
         GeometricBrush result;
         result.geometry = ComputeBrushGeometry(brush, epsilon);
         result.brush = std::move(brush);

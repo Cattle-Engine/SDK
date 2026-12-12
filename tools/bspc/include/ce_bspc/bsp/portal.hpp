@@ -14,6 +14,10 @@ namespace CE::BSPC {
         // Indices into BspTree::nodes. Both must refer to leaves.
         // -1 represents the outside of the world
         int32_t leaves[2] = {-1, -1};
+
+        // Plane of the winding; the normal points into leaves[0]. Unset for
+        // world boundary portals.
+        Plane plane{};
     };
 
     // Leaf data is indexed by BspTree::nodes. Entries for internal nodes are

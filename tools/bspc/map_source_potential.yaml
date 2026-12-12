@@ -1,0 +1,91 @@
+format_version: 1
+
+world:
+  brushes:
+    # Main floor
+    - contents: 1
+      detail: false
+      sides:
+        - plane:
+            normal: [0, 0, 1]
+            distance: 0
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+        - plane:
+            normal: [0, 0, -1]
+            distance: 128
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+        - plane:
+            normal: [1, 0, 0]
+            distance: 512
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+        - plane:
+            normal: [-1, 0, 0]
+            distance: 512
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+        - plane:
+            normal: [0, 1, 0]
+            distance: 512
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+        - plane:
+            normal: [0, -1, 0]
+            distance: 512
+          material: materials/concrete.yaml
+          on_node: false
+          visible: true
+
+    # Detail brush
+    - contents: 1
+      detail: true
+      sides:
+        - plane:
+            normal: [0, 0, 1]
+            distance: 64
+          material: materials/metal.yaml
+
+        - plane:
+            normal: [0, 0, -1]
+            distance: 96
+          material: materials/metal.yaml
+
+        - plane:
+            normal: [1, 0, 0]
+            distance: 32
+          material: materials/metal.yaml
+
+        - plane:
+            normal: [-1, 0, 0]
+            distance: 32
+          material: materials/metal.yaml
+
+        - plane:
+            normal: [0, 1, 0]
+            distance: 32
+          material: materials/metal.yaml
+
+        - plane:
+            normal: [0, -1, 0]
+            distance: 32
+          material: materials/metal.yaml
+
+# May store ACCS 
+entities:
+  - class: light
+    origin: [128, 128, 192]
+    properties:
+      color: [1.0, 0.9, 0.7]
+      intensity: 1000

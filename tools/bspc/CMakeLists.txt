@@ -4,6 +4,7 @@ project(ce_bspc VERSION 1.0.0 LANGUAGES CXX)
 
 find_package(glm CONFIG REQUIRED)
 find_package(Threads REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
