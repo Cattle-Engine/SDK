@@ -56,6 +56,60 @@ namespace {
         }
     }
 
+    Brush CreateWall(const glm::vec3& mins, const glm::vec3& maxs) {
+        Brush box{.sides = {
+            {{{ 1.0f, 0.0f, 0.0f},  maxs.x}, ""},
+            {{{-1.0f, 0.0f, 0.0f}, -mins.x}, ""},
+            {{{ 0.0f, 1.0f, 0.0f},  maxs.y}, ""},
+            {{{ 0.0f,-1.0f, 0.0f}, -mins.y}, ""},
+            {{{ 0.0f, 0.0f, 1.0f},  maxs.z}, ""},
+            {{{ 0.0f, 0.0f,-1.0f}, -mins.z}, ""},
+        }};
+        box.contents = 1;
+        return box;
+    }
+
+    // Six overlapping walls around the space from -64 to +64.
+    std::vector<Brush> CreateRoom() {
+        std::vector<Brush> walls;
+
+        for (int axis = 0; axis < 3; ++axis) {
+            for (const float side : {-1.0f, 1.0f}) {
+                glm::vec3 mins(-80.0f);
+                glm::vec3 maxs(80.0f);
+                mins[axis] = side < 0.0f ? -80.0f : 64.0f;
+                maxs[axis] = side < 0.0f ? -64.0f : 80.0f;
+                walls.push_back(CreateWall(mins, maxs));
+            }
+        }
+
+        return walls;
+    }
+
+    // True if the empty leaf containing the origin connects to the outside.
+    bool OriginReachesOutside(const std::vector<Brush>& brushes) {
+        const Result<BspTree> built = BuildBspTree(brushes, 0.01f);
+        Require(built.HasValue(), "room BSP build should succeed");
+        const BspTree& tree = built.Value();
+
+        const Result<PortalGraph> graph =
+            BuildPortalGraph(tree, glm::vec3(256.0f), 0.01f);
+        Require(graph.HasValue(), "room portal graph should succeed");
+
+        int32_t index = 0;
+
+        while (tree.nodes[index].plane_index != -1) {
+            const BspNode& node = tree.nodes[index];
+            const float distance =
+                GetNodePlane(tree, node).SignedDistance(glm::vec3(0.0f));
+            index = node.children[distance >= 0.0f ? 0 : 1];
+        }
+
+        const LeafConnectivity& links = graph.Value().connectivity;
+        Require(!links.solid[index], "room centre should be empty");
+        return links.outside_reachable[index] != 0;
+    }
+
     Brush CreateCube() {
         return Brush{.sides = {
             {{{ 1.0f, 0.0f, 0.0f}, 5.0f}, "right"},
@@ -953,6 +1007,44 @@ int main() {
         }
 
         std::cout << "Winding split tests passed.\n";
+    }
+
+    // Leaf connectivity: sealed and leaking rooms.
+    {
+        Require(!OriginReachesOutside(CreateRoom()), "sealed room should not leak");
+
+        std::vector<Brush> open_room = CreateRoom();
+        open_room.pop_back();
+        Require(OriginReachesOutside(open_room), "missing wall should leak");
+
+        std::vector<Brush> detail_wall = CreateRoom();
+        detail_wall.back().detail = true;
+        Require(OriginReachesOutside(detail_wall), "detail wall should not seal");
+
+        std::vector<Brush> empty_wall = CreateRoom();
+        empty_wall.back().contents = 0;
+        Require(OriginReachesOutside(empty_wall), "contentless wall should not seal");
+
+        // Replace the +Z wall with two slabs that leave a 1 unit slit.
+        std::vector<Brush> slit = open_room;
+        slit.push_back(CreateWall({-80.0f, -80.0f, 64.0f}, {0.0f, 80.0f, 80.0f}));
+        slit.push_back(CreateWall({1.0f, -80.0f, 64.0f}, {80.0f, 80.0f, 80.0f}));
+        Require(OriginReachesOutside(slit), "narrow slit should leak");
+
+        // A rotated room must stay sealed despite non-axial planes.
+        std::vector<Brush> rotated = CreateRoom();
+        const glm::quat turn = glm::angleAxis(
+            0.6f, glm::normalize(glm::vec3(1.0f, 2.0f, 3.0f)));
+
+        for (Brush& wall : rotated) {
+            for (BrushSide& side : wall.sides) {
+                side.plane.Rotate(turn);
+            }
+        }
+
+        Require(!OriginReachesOutside(rotated), "rotated room should not leak");
+
+        std::cout << "Leaf connectivity tests passed.\n";
     }
 
     std::cout << "All brush split and BSP tests passed.\n";

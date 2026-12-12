@@ -284,13 +284,13 @@ namespace CE::BSPC {
             float epsilon,
             uint32_t depth
         ) {
-            if (depth > 1024) {
-                return Error{
-                    "BSP recursion exceeded the safety limit.",
-                    "BSP build",
-                    {},
-                };
-            }
+            // if (depth > 1024) {
+            //     return Error{
+            //         "BSP recursion exceeded the safety limit.",
+            //         "BSP build",
+            //         {},
+            //     };
+            // }
 
             tree.stats.max_depth = std::max(tree.stats.max_depth, depth);
 

@@ -11,6 +11,25 @@
 
 namespace CE {
     int BaseInstance::Bootstrap_Video(CE::Renderer::GPUDeviceHandle gpu_device) {
+        if (mConf.headless) {
+            CE_LOG(LogLevel::Debug, "[BaseInstance::Bootstrap_Video] mConf.headless was set, creating no-op renderer and window");
+            
+            mRenderer = std::unique_ptr<Renderer::IRenderer>(
+                Renderer::CreateRenderer(RendererBackend::None, mVFS.get())
+            );
+            
+            mWindow = std::make_unique<Common::Window>(
+                GetGameStateManager(),
+                *mVFS,
+                mConf.window_title,
+                Common::Window::WindowSize{mConf.window_width, mConf.window_height},
+                0,
+                true
+            );
+            
+            return 0;
+        }
+        
         mRenderer = std::unique_ptr<CE::Renderer::IRenderer>(CE::Renderer::CreateRenderer(gpu_device->backend, mVFS.get()));
         mRenderer->PreWinInit();
 
@@ -20,11 +39,11 @@ namespace CE {
         CE_LOG(CE::LogLevel::Info, "[Window] Window renderer: {}", mConf.renderer_name);
         CE_LOG(CE::LogLevel::Info, "[Window] Max fps: {}", mConf.max_fps);
 
-        SDL_WindowFlags windowFlags = 0;
+        SDL_WindowFlags window_flags = 0;
         if (mRendererBackend == RendererBackend::OpenGL)
-            windowFlags |= SDL_WINDOW_OPENGL;
+            window_flags |= SDL_WINDOW_OPENGL;
         if (mConf.window_resizable)
-            windowFlags |= SDL_WINDOW_RESIZABLE;
+            window_flags |= SDL_WINDOW_RESIZABLE;
 
         try {
             mWindow = std::make_unique<Common::Window>(
@@ -32,7 +51,7 @@ namespace CE {
                 *mVFS,
                 mConf.window_title,
                 Common::Window::WindowSize{mConf.window_width, mConf.window_height},
-                windowFlags);
+                window_flags);
         } catch (const std::runtime_error& e) {
             ShowError("Failed to create game window :{");
             return 3;

@@ -2,150 +2,204 @@
 
 #include "ce_bspc/bsp/bsp_tree.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace CE::BSPC {
     namespace {
-        struct LeafRegion {
-            int32_t node_index = -1;
-            std::vector<Plane> constraints;
-        };
-
-        // Returns a plane whose back half-space is the front side of plane.
-        Plane FrontHalfSpace(const Plane& plane) {
-            return Plane{-plane.normal, -plane.distance};
-        }
-
         bool HasArea(const Winding& winding, float epsilon) {
             if (winding.points.size() < 3) {
                 return false;
             }
-
+            
             glm::vec3 doubled_area(0.0f);
-
+            
             for (size_t i = 0; i < winding.points.size(); ++i) {
                 doubled_area += glm::cross(
                     winding.points[i],
                     winding.points[(i + 1) % winding.points.size()]
                 );
             }
-
+            
             return glm::length(doubled_area) > epsilon * epsilon;
         }
-
-        Winding ClipToConstraints(
-            Winding winding,
-            const std::vector<Plane>& constraints,
-            float epsilon
-        ) {
-            for (const Plane& constraint : constraints) {
-                winding = ChopWinding(winding, constraint, epsilon);
-
-                if (winding.Empty()) {
-                    break;
+        
+        // Slot 0 is the front side of the splitter that created the portal.
+        // Slot 1 is the back side, or -1 for the outside of the world.
+        struct WorkPortal {
+            Winding winding;
+            int32_t nodes[2] = {-1, -1};
+            bool alive = true;
+        };
+        
+        struct PortalBuilder {
+            const BspTree& tree;
+            float epsilon;
+            float base_extent;
+            
+            std::vector<WorkPortal> portals{};
+            
+            // Portal indices touching each node. Entries can go stale when a
+            // portal is split; stale ones are marked dead and skipped.
+            std::vector<std::vector<uint32_t>> node_portals{};
+            
+            // Half-spaces bounding the current node: world box plus ancestors.
+            std::vector<Plane> constraints{};
+            
+            std::vector<uint8_t> visited{};
+            Error error{};
+            
+            void AddPortal(Winding winding, int32_t a, int32_t b) {
+                const uint32_t index = static_cast<uint32_t>(portals.size());
+                portals.push_back(WorkPortal{std::move(winding), {a, b}, true});
+                
+                if (a != -1) {
+                    node_portals[a].push_back(index);
+                }
+                
+                if (b != -1) {
+                    node_portals[b].push_back(index);
                 }
             }
-
-            return winding;
-        }
-
-        bool CollectLeafRegions(
-            const BspTree& tree,
-            int32_t node_index,
-            std::vector<Plane> constraints,
-            std::vector<uint8_t>& visit_state,
-            std::vector<LeafRegion>& leaves,
-            Error& error
-        ) {
-            if (node_index < 0 ||
-                node_index >= static_cast<int32_t>(tree.nodes.size())) {
-                error = Error{"BSP node child index is out of range.", "portal graph", {}};
-                return false;
-            }
-
-            uint8_t& state = visit_state[node_index];
-
-            if (state != 0) {
-                error = Error{
-                    "BSP nodes must form a tree rooted at node zero.",
-                    "portal graph",
-                    {},
-                };
-                return false;
-            }
-
-            state = 1;
-            const BspNode& node = tree.nodes[node_index];
-
-            if (node.plane_index == -1) {
-                leaves.push_back(LeafRegion{node_index, std::move(constraints)});
-                state = 2;
-                return true;
-            }
-
-            if (node.plane_index < 0 ||
-                node.plane_index / 2 >= static_cast<int32_t>(tree.planes.size()) ||
-                node.children[0] < 0 || node.children[1] < 0) {
-                error = Error{"BSP node has invalid plane or children.", "portal graph", {}};
-                return false;
-            }
-
             
-            const Plane plane = GetNodePlane(tree, node);
-
-            std::vector<Plane> front_constraints = constraints;
-            front_constraints.push_back(FrontHalfSpace(plane));
-
-            constraints.push_back(plane);
-
-            if (!CollectLeafRegions(
-                    tree, node.children[0], std::move(front_constraints),
-                    visit_state, leaves, error) ||
-                !CollectLeafRegions(
-                    tree, node.children[1], std::move(constraints),
-                    visit_state, leaves, error)) {
+            bool Fail(const char* message) {
+                error = Error{message, "portal graph", {}};
                 return false;
             }
-
-            for (uint8_t state : visit_state) {
-                if (state == 0) {
-                    error = Error{
-                        "BSP contains nodes that are unreachable from the root.",
-                        "portal graph",
-                        {},
-                    };
+            
+            // The portal separating this node's two children.
+            void MakeNodePortal(const Plane& plane, int32_t front, int32_t back) {
+                Winding winding = BaseWindingForPlane(plane, base_extent);
+                
+                for (const Plane& constraint : constraints) {
+                    winding = ChopWinding(winding, constraint, epsilon);
+                    
+                    if (winding.Empty()) {
+                        return;
+                    }
+                }
+                
+                if (HasArea(winding, epsilon)) {
+                    AddPortal(std::move(winding), front, back);
+                }
+            }
+            
+            // Hands every portal on this node down to its children, cutting
+            // the ones that cross the splitting plane.
+            void SplitNodePortals(
+                int32_t node_index,
+                const Plane& plane,
+                int32_t front,
+                int32_t back
+            ) {
+                const std::vector<uint32_t> current =
+                std::move(node_portals[node_index]);
+                node_portals[node_index].clear();
+                
+                for (const uint32_t index : current) {
+                    if (!portals[index].alive) {
+                        continue;
+                    }
+                    
+                    const int slot =
+                    portals[index].nodes[0] == node_index ? 0 : 1;
+                    const int32_t other = portals[index].nodes[1 - slot];
+                    
+                    WindingSplit split =
+                    SplitWinding(portals[index].winding, plane, epsilon);
+                    
+                    const bool in_front = HasArea(split.front, epsilon);
+                    const bool in_back = HasArea(split.back, epsilon);
+                    
+                    // Entirely on one side: just move it down, no copy.
+                    if (in_front != in_back) {
+                        const int32_t child = in_front ? front : back;
+                        portals[index].winding = std::move(
+                            in_front ? split.front : split.back
+                        );
+                        portals[index].nodes[slot] = child;
+                        node_portals[child].push_back(index);
+                        continue;
+                    }
+                    
+                    portals[index].alive = false;
+                    
+                    if (!in_front) {
+                        continue;  // only slivers left
+                    }
+                    
+                    if (slot == 0) {
+                        AddPortal(std::move(split.front), front, other);
+                        AddPortal(std::move(split.back), back, other);
+                    } else {
+                        AddPortal(std::move(split.front), other, front);
+                        AddPortal(std::move(split.back), other, back);
+                    }
+                }
+            }
+            
+            bool Visit(int32_t node_index) {
+                if (node_index < 0 ||
+                    node_index >= static_cast<int32_t>(tree.nodes.size())) {
+                    return Fail("BSP node child index is out of range.");
+                    }
+                    
+                    if (visited[node_index] != 0) {
+                        return Fail("BSP nodes must form a tree rooted at node zero.");
+                    }
+                    
+                    visited[node_index] = 1;
+                const BspNode& node = tree.nodes[node_index];
+                
+                if (node.plane_index == -1) {
+                    return true;
+                }
+                
+                const int32_t front = node.children[0];
+                const int32_t back = node.children[1];
+                const int32_t count = static_cast<int32_t>(tree.nodes.size());
+                
+                if (node.plane_index < 0 ||
+                    node.plane_index / 2 >= static_cast<int32_t>(tree.planes.size()) ||
+                    front < 0 || front >= count ||
+                    back < 0 || back >= count ||
+                    front == back || front == node_index || back == node_index ||
+                    visited[front] != 0 || visited[back] != 0) {
+                    return Fail("BSP node has invalid plane or children.");
+                    }
+                    
+                    const Plane plane = GetNodePlane(tree, node);
+                
+                // Split the inherited portals first, so the new node portal is
+                // not split by its own plane.
+                SplitNodePortals(node_index, plane, front, back);
+                MakeNodePortal(plane, front, back);
+                
+                constraints.push_back(Plane{-plane.normal, -plane.distance});
+                const bool front_ok = Visit(front);
+                constraints.pop_back();
+                
+                if (!front_ok) {
                     return false;
                 }
+                
+                constraints.push_back(plane);
+                const bool back_ok = Visit(back);
+                constraints.pop_back();
+                
+                return back_ok;
             }
-
-            state = 2;
-            return true;
-        }
-
-        void CollectDescendantLeaves(
-            const BspTree& tree,
-            int32_t node_index,
-            std::vector<int32_t>& leaves
-        ) {
-            const BspNode& node = tree.nodes[node_index];
-
-            if (node.plane_index == -1) {
-                leaves.push_back(node_index);
-                return;
-            }
-
-            CollectDescendantLeaves(tree, node.children[0], leaves);
-            CollectDescendantLeaves(tree, node.children[1], leaves);
-        }
+        };
+        
     }
-
+    
     std::vector<Winding> GenerateWorldBoundaryWindings(
         const glm::vec3& bounds
     ) {
         const float x = bounds.x;
         const float y = bounds.y;
         const float z = bounds.z;
-
+        
         return {
             // Positive X
             Winding{.points = {
@@ -154,7 +208,7 @@ namespace CE::BSPC {
                 { x,  y,  z},
                 { x, -y,  z},
             },},
-
+            
             // Negative X
             Winding{.points = {
                 {-x, -y, -z},
@@ -162,7 +216,7 @@ namespace CE::BSPC {
                 {-x,  y,  z},
                 {-x,  y, -z},
             },},
-
+            
             // Positive Y
             Winding{.points = {
                 {-x,  y, -z},
@@ -170,7 +224,7 @@ namespace CE::BSPC {
                 { x,  y,  z},
                 { x,  y, -z},
             },},
-
+            
             // Negative Y
             Winding{.points = {
                 {-x, -y, -z},
@@ -178,7 +232,7 @@ namespace CE::BSPC {
                 { x, -y,  z},
                 {-x, -y,  z},
             },},
-
+            
             // Positive Z
             Winding{.points = {
                 {-x, -y, z},
@@ -186,7 +240,7 @@ namespace CE::BSPC {
                 { x,  y, z},
                 {-x,  y, z},
             },},
-
+            
             // Negative Z
             Winding{.points = {
                 {-x, -y, -z},
@@ -196,7 +250,83 @@ namespace CE::BSPC {
             },},
         };
     }
-
+    
+    Result<LeafConnectivity> BuildLeafConnectivity(
+        const BspTree& tree,
+        const PortalGraph& graph
+    ) {
+        const size_t count = tree.nodes.size();
+        
+        LeafConnectivity result;
+        result.solid.assign(count, 0);
+        result.adjacency.resize(count);
+        result.outside_reachable.assign(count, 0);
+        
+        const auto is_leaf = [&](int32_t index) {
+            return index >= 0 && static_cast<size_t>(index) < count &&
+            tree.nodes[index].plane_index == -1;
+        };
+        
+        for (size_t i = 0; i < count; ++i) {
+            if (tree.nodes[i].plane_index != -1) {
+                continue;
+            }
+            
+            for (const Brush& brush : tree.nodes[i].brushes) {
+                if (!brush.detail && brush.contents != 0) {
+                    result.solid[i] = 1;
+                    break;
+                }
+            }
+        }
+        
+        // Leaves still to be flooded. A leaf is marked when it is queued.
+        std::vector<int32_t> pending;
+        
+        const auto reach = [&](int32_t leaf) {
+            if (!result.solid[leaf] && !result.outside_reachable[leaf]) {
+                result.outside_reachable[leaf] = 1;
+                pending.push_back(leaf);
+            }
+        };
+        
+        for (const Portal& portal : graph.portals) {
+            const int32_t a = portal.leaves[0];
+            const int32_t b = portal.leaves[1];
+            
+            if (!is_leaf(a) || (b != -1 && !is_leaf(b))) {
+                return Error{"Portal does not reference a leaf.", "leaf connectivity", {}};
+            }
+            
+            if (b == -1) {
+                reach(a);
+            } else if (!result.solid[a] && !result.solid[b]) {
+                result.adjacency[a].push_back(b);
+                result.adjacency[b].push_back(a);
+            }
+        }
+        
+        // Two leaves can share more than one portal; keep one edge each.
+        for (std::vector<int32_t>& neighbours : result.adjacency) {
+            std::sort(neighbours.begin(), neighbours.end());
+            neighbours.erase(
+                std::unique(neighbours.begin(), neighbours.end()),
+                             neighbours.end()
+            );
+        }
+        
+        while (!pending.empty()) {
+            const int32_t leaf = pending.back();
+            pending.pop_back();
+            
+            for (const int32_t neighbour : result.adjacency[leaf]) {
+                reach(neighbour);
+            }
+        }
+        
+        return result;
+    }
+    
     Result<PortalGraph> BuildPortalGraph(
         const BspTree& tree,
         const glm::vec3& world_bounds,
@@ -205,7 +335,7 @@ namespace CE::BSPC {
         if (tree.nodes.empty()) {
             return PortalGraph{};
         }
-
+        
         if (epsilon <= 0.0f || !std::isfinite(epsilon) ||
             world_bounds.x <= 0.0f || world_bounds.y <= 0.0f ||
             world_bounds.z <= 0.0f ||
@@ -216,87 +346,58 @@ namespace CE::BSPC {
                 "portal graph",
                 {},
             };
-        }
-
-        std::vector<LeafRegion> regions;
-        std::vector<uint8_t> visit_state(tree.nodes.size(), 0);
-        Error error;
-
-        if (!CollectLeafRegions(
-                tree, 0, {}, visit_state, regions, error)) {
-            return error;
-        }
-
-        std::vector<const LeafRegion*> regions_by_node(tree.nodes.size(), nullptr);
-
-        for (const LeafRegion& region : regions) {
-            regions_by_node[region.node_index] = &region;
-        }
-
-        PortalGraph graph;
-        const std::vector<Plane> world_constraints = {
-            {{ 1.0f,  0.0f,  0.0f}, world_bounds.x},
-            {{-1.0f,  0.0f,  0.0f}, world_bounds.x},
-            {{ 0.0f,  1.0f,  0.0f}, world_bounds.y},
-            {{ 0.0f, -1.0f,  0.0f}, world_bounds.y},
-            {{ 0.0f,  0.0f,  1.0f}, world_bounds.z},
-            {{ 0.0f,  0.0f, -1.0f}, world_bounds.z},
-        };
-
-        // A boundary portal is the part of a world face belonging to a leaf.
-        const std::vector<Winding> boundaries = GenerateWorldBoundaryWindings(world_bounds);
-
-        for (const LeafRegion& region : regions) {
-            for (const Winding& boundary : boundaries) {
-                Winding winding = ClipToConstraints(boundary, region.constraints, epsilon);
-
-                if (HasArea(winding, epsilon)) {
+            }
+            
+            PortalBuilder builder{
+                .tree = tree,
+                .epsilon = epsilon,
+                .base_extent = glm::length(world_bounds) * 2.0f,
+            };
+            builder.node_portals.resize(tree.nodes.size());
+            builder.visited.assign(tree.nodes.size(), 0);
+            builder.constraints = {
+                {{ 1.0f,  0.0f,  0.0f}, world_bounds.x},
+                {{-1.0f,  0.0f,  0.0f}, world_bounds.x},
+                {{ 0.0f,  1.0f,  0.0f}, world_bounds.y},
+                {{ 0.0f, -1.0f,  0.0f}, world_bounds.y},
+                {{ 0.0f,  0.0f,  1.0f}, world_bounds.z},
+                {{ 0.0f,  0.0f, -1.0f}, world_bounds.z},
+            };
+            
+            // The root starts with the six faces of the world box.
+            for (Winding& boundary : GenerateWorldBoundaryWindings(world_bounds)) {
+                builder.AddPortal(std::move(boundary), 0, -1);
+            }
+            
+            if (!builder.Visit(0)) {
+                return builder.error;
+            }
+            
+            for (const uint8_t state : builder.visited) {
+                if (state == 0) {
+                    return Error{"BSP contains unreachable nodes.", "portal graph", {}};
+                }
+            }
+            
+            PortalGraph graph;
+            
+            for (WorkPortal& portal : builder.portals) {
+                if (portal.alive) {
                     graph.portals.push_back(Portal{
-                        std::move(winding), {region.node_index, -1},
+                        std::move(portal.winding),
+                                            {portal.nodes[0], portal.nodes[1]},
                     });
                 }
             }
-        }
-
-        // Each internal node separates every front descendant from every back
-        // descendant.  Intersect its splitting plane with both leaf regions to
-        // obtain exactly the portion shared by that pair.
-        const float base_extent = glm::length(world_bounds) * 2.0f;
-
-        for (size_t node_index = 0; node_index < tree.nodes.size(); ++node_index) {
-            const BspNode& node = tree.nodes[node_index];
-
-            if (node.plane_index == -1) {
-                continue;
+            
+            Result<LeafConnectivity> connectivity = BuildLeafConnectivity(tree, graph);
+            
+            if (connectivity.HasError()) {
+                return connectivity.GetError();
             }
-
-            std::vector<int32_t> front_leaves;
-            std::vector<int32_t> back_leaves;
-            CollectDescendantLeaves(tree, node.children[0], front_leaves);
-            CollectDescendantLeaves(tree, node.children[1], back_leaves);
-
-            const Plane plane = GetNodePlane(tree, node);
-
-            for (const int32_t front_leaf : front_leaves) {
-                for (const int32_t back_leaf : back_leaves) {
-                    Winding winding = BaseWindingForPlane(plane, base_extent);
-                    winding = ClipToConstraints(winding, world_constraints, epsilon);
-
-                    const LeafRegion& front_region = *regions_by_node[front_leaf];
-                    const LeafRegion& back_region = *regions_by_node[back_leaf];
-
-                    winding = ClipToConstraints(winding, front_region.constraints, epsilon);
-                    winding = ClipToConstraints(winding, back_region.constraints, epsilon);
-
-                    if (HasArea(winding, epsilon)) {
-                        graph.portals.push_back(Portal{
-                            std::move(winding), {front_leaf, back_leaf},
-                        });
-                    }
-                }
-            }
-        }
-
-        return graph;
+            
+            graph.connectivity = std::move(connectivity.Value());
+            
+            return graph;
     }
 }

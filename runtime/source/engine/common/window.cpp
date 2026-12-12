@@ -9,19 +9,33 @@
 #include "ce_runtime/common/tracelog.hpp"
 
 namespace CE::Common {
-    Window::Window(Core::GameState::GameStateManager& game_state, Common::FS::VFS::VFS& vfs, const std::string& window_title, WindowSize size, SDL_WindowFlags flags): mVFS(vfs), mGameState(game_state) {
+    Window::Window(
+        Core::GameState::GameStateManager& game_state,
+        Common::FS::VFS::VFS& vfs,
+        const std::string& window_title,
+        WindowSize size,
+        SDL_WindowFlags flags,
+        bool headless
+    ) : mVFS(vfs), mGameState(game_state), mHeadless(headless) {
+        mWindowedSize = size;
+        mFullscreenSize = size;
+        mWindowMode = WindowMode::Windowed;
+        
+        if (mHeadless) {
+            mWindow = nullptr;
+            CE_LOG(LogLevel::Info, "[Window] Created headless window");
+            return;
+        }
+        
         mWindow = SDL_CreateWindow(window_title.c_str(), size.w, size.h, flags);
         if (!mWindow) {
             CE_LOG(LogLevel::Error, "[Window] Failed to create window: {}", SDL_GetError());
             throw std::runtime_error("Failed to create window");
         }
-
-        mWindowedSize = size;
-        mFullscreenSize = size;
-        mWindowMode = WindowMode::Windowed;
     }
 
     Window::~Window() {
+        if (mHeadless) return;
         SDL_DestroyWindow(mWindow);
     }
 
@@ -30,6 +44,8 @@ namespace CE::Common {
     }
 
     void Window::HideWindow(bool hidden) {
+        if (mHeadless) return;
+        
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
 
         if ((window_flags & SDL_WINDOW_HIDDEN) && hidden) {
@@ -48,11 +64,13 @@ namespace CE::Common {
     }
 
     bool Window::IsHidden() {
+        if (mHeadless) return true;
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
         return (window_flags & SDL_WINDOW_HIDDEN) != 0;
     }
 
     void Window::MinimiseWindow(bool minimised) {
+        if (mHeadless) return;
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
 
         if ((window_flags & SDL_WINDOW_MINIMIZED) && minimised) {
@@ -71,6 +89,7 @@ namespace CE::Common {
     }
 
     void Window::MaximiseWindow(bool maximised) {
+        if (mHeadless) return;
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
 
         if ((window_flags & SDL_WINDOW_MAXIMIZED) && maximised) {
@@ -93,11 +112,13 @@ namespace CE::Common {
     }
 
     bool Window::IsMaxmimised() {
+        if (mHeadless) return false;
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
         return (window_flags & SDL_WINDOW_MAXIMIZED) != 0;
     }
 
     bool Window::IsMinimised() {
+        if (mHeadless) return false;
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
         return (window_flags & SDL_WINDOW_MINIMIZED) != 0;
     }
@@ -107,80 +128,100 @@ namespace CE::Common {
             CE_LOG(LogLevel::Error, "[Window] Borderless window does not have a configurable size");
             return false;
         }
-
-        // Always remember the size for the requested mode
+        
+        if (window_size.w <= 0 || window_size.h <= 0) {
+            CE_LOG(LogLevel::Error, "[Window] Invalid window size: {}x{}", window_size.w, window_size.h);
+            return false;
+        }
+        
         if (mode == WindowMode::Fullscreen) {
             mFullscreenSize = window_size;
         } else {
             mWindowedSize = window_size;
         }
-
-        // Only touch the real window if that is the mode we are currently in
-        if (mode == mWindowMode) {
+        
+        if (!mHeadless && mode == mWindowMode) {
             if (mode == WindowMode::Fullscreen) {
-                // Exclusive fullscreen: re-pick the display mode instead of resizing
-                SetWindowMode(WindowMode::Fullscreen);
-            } else if (!SDL_SetWindowSize(mWindow, window_size.w, window_size.h)) {
-                CE_LOG(LogLevel::Error, "[Window] Failed to set window size, {}", SDL_GetError());
+                return SetWindowMode(WindowMode::Fullscreen);
+            }
+            
+            if (!SDL_SetWindowSize(mWindow, window_size.w, window_size.h)) {
+                CE_LOG(LogLevel::Error, "[Window] Failed to set window size: {}", SDL_GetError());
                 return false;
             }
         }
-
+        
         mGameState.Emit(mode == WindowMode::Fullscreen
-            ? "CE_WINDOW_SIZE_CHANGE_FULLSCREEN"
-            : "CE_WINDOW_SIZE_CHANGE_WINDOWED");
-
+        ? "CE_WINDOW_SIZE_CHANGE_FULLSCREEN"
+        : "CE_WINDOW_SIZE_CHANGE_WINDOWED");
+        
         return true;
     }
 
     Window::WindowSize Window::GetWindowSize(WindowMode mode) {
         if (mode == WindowMode::Windowed) {
             return mWindowedSize;
-        } else if (mode == WindowMode::Fullscreen) {
+        }
+        
+        if (mode == WindowMode::Fullscreen) {
             return mFullscreenSize;
-        } else {
-            // Borderless uses the desktop resolution of the display the window is on
-            const SDL_DisplayID display_id = SDL_GetDisplayForWindow(mWindow);
-            if (display_id != 0) {
-                const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display_id);
-                if (desktop) {
-                    return {desktop->w, desktop->h};
-                }
-            }
-
-            CE_LOG(LogLevel::Error, "[Window] Failed to determine borderless window size: {}", SDL_GetError());
+        }
+        
+        if (mHeadless) {
             return {0, 0};
         }
+        
+        const SDL_DisplayID display_id = SDL_GetDisplayForWindow(mWindow);
+        if (display_id != 0) {
+            const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display_id);
+            if (desktop) {
+                return {desktop->w, desktop->h};
+            }
+        }
+        
+        CE_LOG(LogLevel::Error, "[Window] Failed to determine borderless window size: {}", SDL_GetError());
+        return {0, 0};
     }
 
     bool Window::SetWindowTitle(const std::string& title) {
+        if (mHeadless) return false;
+        
         if (!SDL_SetWindowTitle(mWindow, title.c_str())) {
-            CE_LOG(LogLevel::Error, "[Window] Failed to set window title, {}", SDL_GetError());
+            CE_LOG(LogLevel::Error, "[Window] Failed to set window title: {}", SDL_GetError());
             return false;
         }
-
+        
         return true;
     }
-
+    
     std::string Window::GetWindowTitle() {
-        return SDL_GetWindowTitle(mWindow);
+        if (mHeadless) return "";
+        
+        const char* title = SDL_GetWindowTitle(mWindow);
+        return title ? title : "";
     }
 
     void Window::SetWindowResizable(bool resizable) {
+        if (mHeadless) return;
+        
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
-
+        
         if ((window_flags & SDL_WINDOW_RESIZABLE) && resizable) {
-            CE_LOG(LogLevel::Warn, "[Window] Window is already resizable. It cannot be set to resizable again");
+            CE_LOG(LogLevel::Warn, "[Window] Window is already resizable");
             return;
         } else if (!(window_flags & SDL_WINDOW_RESIZABLE) && !resizable) {
-            CE_LOG(LogLevel::Warn, "[Window] Window is already un-resizable. It cannot be un-resizable again");
+            CE_LOG(LogLevel::Warn, "[Window] Window is already un-resizable");
             return;
         }
-
-        SDL_SetWindowResizable(mWindow, resizable);
+        
+        if (!SDL_SetWindowResizable(mWindow, resizable)) {
+            CE_LOG(LogLevel::Error, "[Window] Failed to set window resizable: {}", SDL_GetError());
+        }
     }
-
+    
     bool Window::IsWindowResizable() {
+        if (mHeadless) return false;
+        
         SDL_WindowFlags window_flags = SDL_GetWindowFlags(mWindow);
         return (window_flags & SDL_WINDOW_RESIZABLE) != 0;
     }
@@ -188,6 +229,7 @@ namespace CE::Common {
     // mode == nullptr -> borderless / desktop fullscreen
     // mode != nullptr -> exclusive fullscreen with that display mode
     bool Window::ApplyFullscreen(const SDL_DisplayMode* mode) {
+        if (mHeadless) return false;
         if (!SDL_SetWindowFullscreenMode(mWindow, mode)) {
             CE_LOG(LogLevel::Error, "[Window] SDL_SetWindowFullscreenMode failed: {}", SDL_GetError());
             return false;
@@ -207,6 +249,29 @@ namespace CE::Common {
     }
 
     bool Window::SetWindowMode(WindowMode mode) {
+        if (mHeadless) {
+            mWindowMode = mode;
+            
+            switch (mode) {
+                case WindowMode::Windowed:
+                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_WINDOWED");
+                    break;
+                    
+                case WindowMode::Fullscreen:
+                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_FULLSCREEN");
+                    break;
+                    
+                case WindowMode::Borderless:
+                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_BORDERLESS");
+                    break;
+                    
+                default:
+                    return false;
+            }
+            
+            return true;
+        }
+        
         switch (mode) {
             case WindowMode::Fullscreen: {
                 SDL_DisplayMode fullscreen_mode = {};
@@ -306,6 +371,8 @@ namespace CE::Common {
     }
 
     bool Window::SetWindowIcon(const std::string& path) {
+        if (mHeadless) return false;
+        
         uint64_t sz = 0;
         if (!mVFS.GetFileSize(path.c_str(), sz) || sz == 0) {
             CE_LOG(LogLevel::Error, "[Window] VFS could not stat '{}' (missing or empty)", path);
@@ -349,6 +416,10 @@ namespace CE::Common {
     }
 
     void Window::OnWindowResized() {
+        if (mHeadless || mWindowMode != WindowMode::Windowed) {
+            return;
+        }
+        
         if (mWindowMode != WindowMode::Windowed) {
             return;
         }

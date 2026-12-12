@@ -50,6 +50,7 @@ namespace CE {
         int window_height = 720;
         Common::Window::WindowMode window_mode{};
         bool window_resizable = false;
+        bool headless = false;
 
         // informational (logging only)
         std::string renderer_name;
