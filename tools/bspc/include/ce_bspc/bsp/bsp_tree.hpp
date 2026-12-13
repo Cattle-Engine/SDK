@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ce_common/result.hpp"
+#include "ce_common/async_result.hpp"
 
 #include "ce_bspc/geometry/brush.hpp"
 #include "ce_bspc/geometry/plane.hpp"
@@ -71,15 +72,17 @@ namespace CE::BSPC {
 
     Result<BspTree> BuildBspTree(
         std::vector<Brush> brushes,
-        float epsilon = 0.01f
+        float epsilon = 0.01f,
+        Common::Progress* progress = nullptr
     );
 
     Status InsertDetailBrushes(
         BspTree& tree,
         const std::vector<Brush>& brushes,
-        float epsilon = 0.01f
+        float epsilon = 0.01f,
+        Common::Progress* progress = nullptr
     );
-
+    
     Plane GetNodePlane(const BspTree& tree, const BspNode& node);
 
     // Bitwise OR of every brush's contents in the leaf.

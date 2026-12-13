@@ -624,11 +624,17 @@ namespace CE::BSPC {
         return SelectSplitterWork(work, epsilon);
     }
 
+
     Result<BspTree> BuildBspTree(
         std::vector<Brush> brushes,
-        float epsilon
+        float epsilon,
+        Common::Progress* progress
     ) {
         BspTree tree;
+
+        if (progress) {
+            progress->Set(0, brushes.size());
+        }
 
         // Validate and compute geometry exactly once per structural brush.
         std::vector<WorkBrush> structural;
@@ -636,6 +642,10 @@ namespace CE::BSPC {
 
         for (Brush& brush : brushes) {
             if (brush.detail) {
+                if (progress) {
+                    progress->Advance();
+                }
+
                 continue;
             }
 
@@ -655,6 +665,10 @@ namespace CE::BSPC {
             }
 
             structural.push_back(MakeWork(std::move(geometric)));
+
+            if (progress) {
+                progress->Advance();
+            }
         }
 
         tree.nodes.reserve(structural.size() * 2 + 1);
@@ -678,10 +692,12 @@ namespace CE::BSPC {
             }
         }
 
+        // Detail insertion starts its own progress phase.
         const Status detail_status = InsertDetailBrushes(
             tree,
             detail_brushes,
-            epsilon
+            epsilon,
+            progress
         );
 
         if (detail_status.HasError()) {
@@ -694,14 +710,27 @@ namespace CE::BSPC {
     Status InsertDetailBrushes(
         BspTree& tree,
         const std::vector<Brush>& brushes,
-        float epsilon
+        float epsilon,
+        Common::Progress* progress
     ) {
+        if (progress) {
+            progress->Set(0, brushes.size());
+        }
+
         if (tree.nodes.empty()) {
+            if (progress) {
+                progress->Set(brushes.size(), brushes.size());
+            }
+
             return Status{};
         }
 
         for (const Brush& brush : brushes) {
             if (!brush.detail) {
+                if (progress) {
+                    progress->Advance();
+                }
+
                 continue;
             }
 
@@ -709,6 +738,11 @@ namespace CE::BSPC {
 
             if (geometric.geometry.Empty()) {
                 ++tree.stats.degenerate_brushes_dropped;
+
+                if (progress) {
+                    progress->Advance();
+                }
+
                 continue;
             }
 
@@ -719,12 +753,15 @@ namespace CE::BSPC {
                 epsilon
             );
 
+            if (progress) {
+                progress->Advance();
+            }
+
             if (status.HasError()) {
                 return status.GetError();
             }
         }
 
-        // TODO(portals)
         return Status{};
     }
 
