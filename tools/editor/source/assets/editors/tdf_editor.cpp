@@ -22,7 +22,7 @@
 
 namespace CE::Editor::Assets {
     namespace {
-        using Type = enum CE::TDF::Type;
+        using Type = enum CE::TDF::ValueType;
 
         CE::TDF MakeTDFValue(Type type) {
             switch (type) {

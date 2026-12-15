@@ -44,7 +44,7 @@ namespace CE::Input::Bindings {
             Common::FS::VFS::IOStream stream(std::move(file));
             CE::TDF tdf = CE::TDF::Read(stream);
 
-            if (tdf.Type() != CE::TDF::Type::Object) {
+            if (tdf.Type() != CE::TDF::ValueType::Object) {
                 CE_LOG(LogLevel::Error, "[BindingManager] Invalid bindings file: root must be an Object");
                 return;
             }
@@ -52,7 +52,7 @@ namespace CE::Input::Bindings {
             const auto& object = tdf.Get<CE::TDF::Object>();
 
             for (const auto& [key, value] : object) {
-                if (value.Type() != CE::TDF::Type::Array)
+                if (value.Type() != CE::TDF::ValueType::Array)
                     continue;
 
                 const auto& array = value.Get<CE::TDF::Array>();
@@ -61,7 +61,7 @@ namespace CE::Input::Bindings {
                 bindings.reserve(array.size());
 
                 for (const auto& entry : array) {
-                    if (entry.Type() != CE::TDF::Type::String)
+                    if (entry.Type() != CE::TDF::ValueType::String)
                         continue;
 
                     const std::string& str = entry.Get<std::string>();

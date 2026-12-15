@@ -14,7 +14,7 @@
 namespace CE {
     namespace {
 
-        using Type = enum class TDF::Type;
+        using Type = TDF::ValueType;
 
         constexpr char kMagic[3] = {'T', 'D', 'F'};
         constexpr size_t kReadChunk = 1u << 16;
@@ -57,7 +57,7 @@ namespace CE {
         }
 
         Type ToType(uint8_t raw) {
-            if (raw > static_cast<uint8_t>(Type::Array))
+            if (raw > static_cast<uint8_t>(TDF::ValueType::Array))
                 Fail("unknown Type tag " + std::to_string(raw));
             return static_cast<Type>(raw);
         }
@@ -128,39 +128,39 @@ namespace CE {
 
         void WritePayload(Writer& w, const TDF& v, size_t depth) {
             switch (v.Type()) {
-            case Type::Null:
+            case TDF::ValueType::Null:
                 break;
-            case Type::Bool:
+            case TDF::ValueType::Bool:
                 w.U8(v.Get<bool>() ? 1 : 0);
                 break;
-            case Type::Int32:
+            case TDF::ValueType::Int32:
                 w.Varint(Zz32(v.Get<int32_t>()));
                 break;
-            case Type::UInt32:
+            case TDF::ValueType::UInt32:
                 w.Varint(v.Get<uint32_t>());
                 break;
-            case Type::Int64:
+            case TDF::ValueType::Int64:
                 w.Varint(Zz64(v.Get<int64_t>()));
                 break;
-            case Type::UInt64:
+            case TDF::ValueType::UInt64:
                 w.Varint(v.Get<uint64_t>());
                 break;
-            case Type::Float:
+            case TDF::ValueType::Float:
                 w.F32(v.Get<float>());
                 break;
-            case Type::Double:
+            case TDF::ValueType::Double:
                 w.F64(v.Get<double>());
                 break;
-            case Type::String:
+            case TDF::ValueType::String:
                 w.Str(v.Get<std::string>());
                 break;
-            case Type::Bytes: {
+            case TDF::ValueType::Bytes: {
                 const auto& b = v.Get<TDF::Bytes>();
                 w.Varint(b.size());
                 w.Raw(b.data(), b.size());
                 break;
             }
-            case Type::Object: {
+            case TDF::ValueType::Object: {
                 if (depth >= TDF::kDefaultMaxDepth)
                     Fail("nesting too deep");
                 const auto& o = v.Get<TDF::Object>();
@@ -172,12 +172,12 @@ namespace CE {
                 }
                 break;
             }
-            case Type::Array: {
+            case TDF::ValueType::Array: {
                 if (depth >= TDF::kDefaultMaxDepth)
                     Fail("nesting too deep");
                 const auto& a = v.Get<TDF::Array>();
-                const Type et = a.empty() ? Type::Null : a.front().Type();
-                if (et == Type::Null && !a.empty())
+                const Type et = a.empty() ? TDF::ValueType::Null : a.front().Type();
+                if (et == TDF::ValueType::Null && !a.empty())
                     Fail("arrays cannot contain Null");
                 for (const auto& e : a) {
                     if (e.Type() != et)
@@ -371,7 +371,7 @@ namespace CE {
 
     } // namespace
 
-    const char* TDF::TypeName(enum Type t) noexcept {
+    const char* TDF::TypeName(enum ValueType t) noexcept {
         static constexpr const char* kNames[] = {"Null",  "Bool",   "Int32",  "UInt32", "Int64",  "UInt64",
                                                 "Float", "Double", "String", "Bytes",  "Object", "Array",};
         const auto i = static_cast<size_t>(t);
@@ -529,7 +529,7 @@ namespace CE {
         if (version != kVersion)
             Fail("unsupported version " + std::to_string(version));
 
-        const enum class TDF::Type root_type = ToType(r.U8());
+        const TDF::ValueType root_type = ToType(r.U8());
         TDF root = ReadPayload(r, root_type, 0, maxDepth);
 
         const uint32_t expected = r.ExpectedCrc();

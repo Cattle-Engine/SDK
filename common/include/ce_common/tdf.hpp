@@ -19,7 +19,7 @@
 namespace CE {
     class TDF {
       public:
-        enum class Type : uint8_t {
+        enum class ValueType : uint8_t {
             Null = 0,
             Bool,
             Int32,
@@ -75,23 +75,23 @@ namespace CE {
         }
 
         // type inspection
-        enum Type Type() const noexcept {
-            return static_cast<enum Type>(mV.index());
+        enum ValueType Type() const noexcept {
+            return static_cast<enum ValueType>(mV.index());
         }
 
-        static const char* TypeName(enum Type t) noexcept;
+        static const char* TypeName(enum ValueType t) noexcept;
 
         bool IsNull() const noexcept {
-            return Type() == Type::Null;
+            return Type() == ValueType::Null;
         }
         bool IsObject() const noexcept {
-            return Type() == Type::Object;
+            return Type() == ValueType::Object;
         }
         bool IsArray() const noexcept {
-            return Type() == Type::Array;
+            return Type() == ValueType::Array;
         }
         bool IsString() const noexcept {
-            return Type() == Type::String;
+            return Type() == ValueType::String;
         }
 
         // typed access (exact type; throws Error on mismatch)
