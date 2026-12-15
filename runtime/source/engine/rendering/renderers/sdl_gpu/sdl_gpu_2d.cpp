@@ -1,4 +1,7 @@
 #include <algorithm>
+#define _USE_MATH_DEFINES
+#include <cmath>
+
 
 #include "ce_runtime/rendering/renderers/sdl_gpu_renderer.hpp"
 #include "ce_runtime/common/tracelog.hpp"

@@ -8,7 +8,7 @@ namespace CE {
         mFontManager = std::make_unique<CE::Assets::Fonts::FontManager>(*mRenderer, *mVFS, mInstanceID);
 
         mShaderManager = std::make_unique<CE::Renderer::Resources::ShaderManager>(*mVFS, *mRenderer, *mTextureManager);
-        mMaterialManager = std::make_unique<CE::Renderer::Resources::MaterialManager>(*mTextureManager, *mRenderer, *mShaderManager);
+        mMaterialManager = std::make_unique<CE::Renderer::Resources::MaterialManager>(*mTextureManager, *mRenderer, *mShaderManager,*mVFS);
         mGPUMeshManager = std::make_unique<CE::Renderer::Resources::GPUMeshManager>(*mRenderer, *mMaterialManager);
         mAnimatedTextureManager =
             std::make_unique<CE::Assets::Animations::AnimatedTextureManager>(*mVFS, *mRenderer, mInstanceID);

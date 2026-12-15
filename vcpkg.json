@@ -11,6 +11,7 @@
     "glm",
     "zstd",
     "lz4",
+    "glslang",
     {
       "name": "sdl3",
       "features": [

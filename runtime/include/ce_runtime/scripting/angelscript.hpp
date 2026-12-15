@@ -162,7 +162,7 @@ namespace CE::Scripting {
 
             auto full_path = path / "ce_as_engine_config.dat";
 
-            int r = WriteConfigToFile(mScriptEngine, full_path.c_str());
+            int r = WriteConfigToFile(mScriptEngine, full_path.string().c_str());
             return r;
         }
 

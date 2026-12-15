@@ -109,7 +109,7 @@ ASTypes:
 
       - Operator: "=="
         ReturnType: bool
-        Signature: "uint"
+        Signature: "uint32"
         Body: |
           return self.id == static_cast<uint32_t>(arg0);
       
@@ -143,7 +143,7 @@ ASTypes:
 
       - Operator: "=="
         ReturnType: bool
-        Signature: "uint"
+        Signature: "uint32"
         Body: |
           return self.id == static_cast<uint32_t>(arg0);
 

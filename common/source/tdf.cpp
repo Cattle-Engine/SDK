@@ -14,7 +14,7 @@
 namespace CE {
     namespace {
 
-        using Type = enum TDF::Type;
+        using Type = enum class TDF::Type;
 
         constexpr char kMagic[3] = {'T', 'D', 'F'};
         constexpr size_t kReadChunk = 1u << 16;
@@ -529,7 +529,7 @@ namespace CE {
         if (version != kVersion)
             Fail("unsupported version " + std::to_string(version));
 
-        const enum Type root_type = ToType(r.U8());
+        const enum class TDF::Type root_type = ToType(r.U8());
         TDF root = ReadPayload(r, root_type, 0, maxDepth);
 
         const uint32_t expected = r.ExpectedCrc();

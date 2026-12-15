@@ -61,7 +61,7 @@ namespace CE {
 
         const char* video_driver_name = SDL_GetCurrentVideoDriver();
 
-        CE_LOG(LogLevel::Debug, "Current SDL video driver {}", video_driver_name ? : "nullptr");
+        CE_LOG(LogLevel::Debug, "Current SDL video driver {}", video_driver_name ? video_driver_name : "nullptr");
 
         CE_LOG(LogLevel::Info, "[Engine] Creating GPU handle");
 

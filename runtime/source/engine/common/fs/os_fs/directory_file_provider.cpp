@@ -12,19 +12,30 @@
 namespace CE::Common::FS::OSFS {
     namespace {
         // VFS paths are mount-relative but retain a leading slash (e.g.
-        // "/test_world.cew").  Do not let that slash turn the path into an
-        // absolute host path when it is appended to a directory provider.
+        // "/test_world.cew"). Do not let that slash turn the path into
+        // an absolute host path when appended to a directory provider.
         std::filesystem::path MakeProviderPath(
             const std::filesystem::path& base,
             std::string_view relative_path) {
             while (!relative_path.empty() &&
-                   (relative_path.front() == '/' || relative_path.front() == '\\')) {
+                (relative_path.front() == '/' || relative_path.front() == '\\')) {
                 relative_path.remove_prefix(1);
             }
 
             return base / std::filesystem::path(relative_path);
         }
-    } // namespace
+
+        int64_t ToUnixTimestampMs(const std::filesystem::file_time_type& ftime) {
+            const auto system_time = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+                ftime - std::filesystem::file_time_type::clock::now() +
+                std::chrono::system_clock::now()
+            );
+
+            return std::chrono::duration_cast<std::chrono::milliseconds>(
+                system_time.time_since_epoch()
+            ).count();
+        }
+    }
 
     std::ios::openmode ToOpenMode(VFS::OpenFlags flags) {
         std::ios::openmode mode = {};
@@ -184,12 +195,7 @@ namespace CE::Common::FS::OSFS {
     }
 
     int64_t DirectoryFile::GetDateModified() {
-        const auto ftime = std::filesystem::last_write_time(mPath);
-        const auto system_time = decltype(ftime)::clock::to_sys(ftime);
-
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-            system_time.time_since_epoch()
-        ).count();
+        return ToUnixTimestampMs(std::filesystem::last_write_time(mPath));
     }
 
     bool DirectoryFileProvider::DeleteFile(std::string_view relative_path) {
@@ -293,18 +299,13 @@ namespace CE::Common::FS::OSFS {
 
     bool DirectoryFileProvider::GetDirModifiedTimestamp(std::string_view path, int64_t& timestamp) {
         const std::filesystem::path full_path = MakeProviderPath(mBasePath, path);
-        
+
         if (!std::filesystem::is_directory(full_path)) {
             CE_LOG(LogLevel::Error, "[DirectoryFileProvider] {} is not a directory", full_path.string());
             return false;
         }
 
-        const auto ftime = std::filesystem::last_write_time(full_path);
-        const auto system_time = decltype(ftime)::clock::to_sys(ftime);
-
-        timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-            system_time.time_since_epoch()
-        ).count();
+        timestamp = ToUnixTimestampMs(std::filesystem::last_write_time(full_path));
         return true;
     }
 

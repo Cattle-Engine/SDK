@@ -17,6 +17,11 @@ file(GLOB_RECURSE CE_COMMON_SOURCES CONFIGURE_DEPENDS
 
 add_library(ce_common SHARED ${CE_COMMON_SOURCES})
 
+set_target_properties(ce_common PROPERTIES
+    PREFIX ""
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
+)
+
 target_link_libraries(ce_common PRIVATE zstd::libzstd lz4::lz4 xxHash::xxhash)
 
 set_target_properties(ce_common PROPERTIES

@@ -26,6 +26,7 @@ target_link_libraries(ce_bspc_lib
         glm::glm
         ce_common
         Threads::Threads
+        yaml-cpp::yaml-cpp
 )
 
 target_include_directories(ce_bspc_lib

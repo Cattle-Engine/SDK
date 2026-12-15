@@ -75,9 +75,10 @@ namespace CE {
         }
 
         // type inspection
-        Type Type() const noexcept {
+        enum Type Type() const noexcept {
             return static_cast<enum Type>(mV.index());
         }
+
         static const char* TypeName(enum Type t) noexcept;
 
         bool IsNull() const noexcept {
