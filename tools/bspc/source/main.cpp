@@ -1,5 +1,9 @@
 #include "ce_bspc/io/map_document.hpp"
 #include "ce_bspc/bsp/bsp_tree.hpp"
+#include "ce_bspc/bsp/portal.hpp"
+#include "ce_bspc/bsp/vis.hpp"
+#include "ce_bspc/global.hpp"
+
 #include "ce_common/async_result.hpp"
 
 #include <chrono>
@@ -162,7 +166,110 @@ int main(const int argc, const char** argv) {
 
     std::cout << "BSP tree built successfully.\n";
 
+    if (bsp_tree.stats.split_failures != 0 ||
+        bsp_tree.stats.on_plane_duplicates != 0) {
+        std::cout << "Warning: " << bsp_tree.stats.split_failures
+                  << " split failures, " << bsp_tree.stats.on_plane_duplicates
+                  << " on-plane duplicates. The leak check may miss leaks.\n";
+    }
 
+    std::cout << "\nBuilding portals\n";
+
+    CE::Common::AsyncResult<CE::BSPC::PortalGraph> build_portals_task(
+        [&bsp_tree](CE::Common::Progress& progress) {
+            return CE::BSPC::BuildPortalGraph(
+                bsp_tree,
+                CE::BSPC::Global::gWorldBounds,
+                0.01f,
+                &progress
+            );
+        }
+    );
+
+    auto portal_result = WaitForTask(
+        "Building portals",
+        build_portals_task
+    );
+
+    if (!portal_result) {
+        std::cerr << "Failed to build portal graph:\n";
+
+        for (const CE::Error& error : portal_result.GetErrors()) {
+            std::cerr << "  " << error.message
+                    << " [" << error.context << "]\n";
+        }
+
+        return 1;
+    }
+
+    auto& portal_graph = portal_result.Value();
+
+    std::cout << "Portal graph built successfully.\n";
+    std::cout << "Portals: " << portal_graph.portals.size() << '\n';
+
+    size_t solid_leaves = 0;
+    size_t outside_reachable = 0;
+
+    for (size_t i = 0; i < portal_graph.connectivity.solid.size(); ++i) {
+        solid_leaves += portal_graph.connectivity.solid[i] != 0;
+        outside_reachable +=
+            portal_graph.connectivity.outside_reachable[i] != 0;
+    }
+
+    std::cout << "Solid leaves: " << solid_leaves << '\n';
+    std::cout << "Outside reachable leaves: "
+            << outside_reachable << '\n';
+
+
+    std::cout << "\nBuilding visibility\n";
+
+    CE::BSPC::VisOptions vis_options;
+    vis_options.fast = false;
+    vis_options.threads = 0;
+    vis_options.max_steps_per_portal = 100'000;
+    vis_options.epsilon = 0.01f;
+
+    CE::Common::AsyncResult<CE::BSPC::VisData> build_vis_task(
+        [&bsp_tree, &portal_graph, vis_options](
+            CE::Common::Progress& progress
+        ) {
+            return CE::BSPC::BuildVis(
+                bsp_tree,
+                portal_graph,
+                vis_options,
+                &progress
+            );
+        }
+    );
+
+    auto vis_result = WaitForTask(
+        "Building VIS",
+        build_vis_task
+    );
+
+    if (!vis_result) {
+        std::cerr << "Failed to build visibility:\n";
+
+        for (const CE::Error& error : vis_result.GetErrors()) {
+            std::cerr << "  " << error.message
+                      << " [" << error.context << "]\n";
+        }
+
+        return 1;
+    }
+
+    auto& vis_data = vis_result.Value();
+
+    std::cout << "Visibility built successfully.\n";
+    std::cout << "Clusters: " << vis_data.cluster_count << '\n';
+    std::cout << "Fallback portals: "
+              << vis_data.fallback_portals << '\n';
+
+    std::vector<uint8_t> vis_lump = CE::BSPC::SerializeVis(vis_data);
+
+    std::cout << "VIS lump generated successfully.\n";
+    std::cout << "VIS lump size: " << vis_lump.size() << " bytes\n";
 
     return 0;
+
 }

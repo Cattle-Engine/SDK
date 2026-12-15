@@ -5,8 +5,12 @@
 #include "ce_runtime/rendering/resources/shader_manager.hpp"
 
 namespace CE::Renderer::Resources {
-    MaterialManager::MaterialManager(TextureManager& texture_manager, IRenderer& renderer, ShaderManager& shader_manager)
-        : mTextureManager(texture_manager), mShaderManager(shader_manager), mRenderer(renderer) {}
+    MaterialManager::MaterialManager(
+        TextureManager& texture_manager, 
+        IRenderer& renderer, 
+        ShaderManager& shader_manager,
+        Common::FS::VFS::VFS& vfs
+    ) : mTextureManager(texture_manager), mShaderManager(shader_manager), mRenderer(renderer), mVFS(vfs) {}
 
     MaterialManager::MaterialEntry* MaterialManager::GetMaterialEntry(MaterialHandle handle) {
         auto list = mMaterials.find(handle);
@@ -44,42 +48,42 @@ namespace CE::Renderer::Resources {
     }
 
     void MaterialManager::SetMaterialColour(MaterialHandle matt_handle, Colour colour) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto *entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->Resource.tint = colour;
         }
     }
 
     void MaterialManager::SetMaterialRoughness(MaterialHandle matt_handle, float roughness) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto* entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->Resource.roughness = roughness;
         }
     }
 
     void MaterialManager::SetTransparent(MaterialHandle handle, bool transparent) {
-        auto entry = GetMaterialEntry(handle);
+        auto* entry = GetMaterialEntry(handle);
         if (entry) {
             entry->Resource.isTransparent = transparent;
         }
     }
 
     void MaterialManager::SetDoubleSided(MaterialHandle handle, bool doubleSided) {
-        auto entry = GetMaterialEntry(handle);
+        auto* entry = GetMaterialEntry(handle);
         if (entry) {
             entry->Resource.isDoubleSided = doubleSided;
         }
     }
 
     void MaterialManager::SetMaterialMetallic(MaterialHandle matt_handle, float metallic) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto* entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->Resource.metallic = metallic;
         }
     }
 
     void MaterialManager::SetMaterialAlbedo(MaterialHandle matt_handle, TextureHandle tex_handle) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto* entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->AlbedoTex = mTextureManager.Acquire(tex_handle);
 
@@ -92,7 +96,7 @@ namespace CE::Renderer::Resources {
     }
 
     void MaterialManager::SetMetallicRoughnessTexture(MaterialHandle matt_handle, TextureHandle tex_handle) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto* entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->MetallicRoughnessTex = mTextureManager.Acquire(tex_handle);
 
@@ -105,7 +109,7 @@ namespace CE::Renderer::Resources {
     }
 
     void MaterialManager::SetNormalTexture(MaterialHandle matt_handle, TextureHandle tex_handle) {
-        auto entry = GetMaterialEntry(matt_handle);
+        auto* entry = GetMaterialEntry(matt_handle);
         if (entry) {
             entry->NormalTex = mTextureManager.Acquire(tex_handle);
 
@@ -126,13 +130,13 @@ namespace CE::Renderer::Resources {
     }
 
     Material* MaterialManager::GetMaterial(MaterialHandle handle) {
-        auto material = GetMaterialEntry(handle);
+        auto* material = GetMaterialEntry(handle);
 
         if (material) {
             return &material->Resource;
-        } else {
-            return nullptr;
         }
+
+        return nullptr;
     }
 
     void MaterialManager::DestroyAllMaterials() {
@@ -157,7 +161,7 @@ namespace CE::Renderer::Resources {
     }
 
     bool MaterialManager::SetEmissionColour(MaterialHandle handle, Colour colour) {
-        auto material = GetMaterial(handle);
+        auto* material = GetMaterial(handle);
 
         if (material) {
             material->emissionColour = colour;
@@ -169,7 +173,7 @@ namespace CE::Renderer::Resources {
     }
 
     bool MaterialManager::SetEmissionStrength(MaterialHandle handle, float strength) {
-        auto material = GetMaterial(handle);
+        auto* material = GetMaterial(handle);
 
         if (material) {
             material->emissionStrength = strength;
@@ -180,7 +184,7 @@ namespace CE::Renderer::Resources {
     }
 
     bool MaterialManager::SetEmissionTexture(MaterialHandle handle, TextureHandle tex_handle) {
-        auto material = GetMaterialEntry(handle);
+        auto* material = GetMaterialEntry(handle);
 
         if (material) {
             material->EmissionTex = mTextureManager.Acquire(tex_handle);
@@ -277,5 +281,18 @@ namespace CE::Renderer::Resources {
 
         outShader = it->second.Resource.shader;
         return true;
+    }
+
+    Result<MaterialHandle> MaterialManager::LoadMaterial(const std::string& path) {
+        CE_LOG(LogLevel::Debug, "[MaterialManager] Attempting to load material file '{}'", path);
+        
+        if (!mVFS.FileExists(path)) {
+            return Error {
+                .message = std::format("Material file '{}' does not exist", path),
+                .context = "MaterialManager::LoadMaterial",
+            };
+        }
+        
+        return {};
     }
 } // namespace CE::Renderer::Resources

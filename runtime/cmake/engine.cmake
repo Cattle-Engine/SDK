@@ -117,6 +117,7 @@ target_link_libraries(${target}
         imgui::imgui
         ${ANGELSCRIPT_LINK_TARGET}
         assimp::assimp
+        yaml-cpp::yaml-cpp
     )
 endfunction()
 

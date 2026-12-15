@@ -5,6 +5,8 @@
 
 #include "ce_common/result.hpp"
 
+#include "ce_common/async_result.hpp"
+
 #include "ce_bspc/bsp/bsp_tree.hpp"
 #include "ce_bspc/bsp/portal.hpp"
 
@@ -49,7 +51,8 @@ namespace CE::BSPC {
     Result<VisData> BuildVis(
         const BspTree& tree,
         const PortalGraph& graph,
-        const VisOptions& options = {}
+        const VisOptions& options = {},
+        Common::Progress* progress = nullptr
     );
 
     // Visibility lump: u32 cluster count, u32 row offset per cluster (from the

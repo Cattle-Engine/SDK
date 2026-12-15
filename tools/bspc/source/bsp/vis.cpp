@@ -230,15 +230,41 @@ namespace CE::BSPC {
                             continue;
                         }
 
-                        ClipToSeparators(current.source, previous.pass, current.pass, false, epsilon);
-                        ClipToSeparators(previous.pass, current.source, current.pass, true, epsilon);
+                        ClipToSeparators(
+                            current.source,
+                            previous.pass,
+                            current.pass,
+                            false,
+                            epsilon
+                        );
+
+                        ClipToSeparators(
+                            previous.pass,
+                            current.source,
+                            current.pass,
+                            true,
+                            epsilon
+                        );
 
                         if (current.pass.count == 0) {
                             continue;
                         }
 
-                        ClipToSeparators(current.pass, previous.pass, current.source, false, epsilon);
-                        ClipToSeparators(previous.pass, current.pass, current.source, true, epsilon);
+                        ClipToSeparators(
+                            current.pass,
+                            previous.pass,
+                            current.source,
+                            false,
+                            epsilon
+                        );
+
+                        ClipToSeparators(
+                            previous.pass,
+                            current.pass,
+                            current.source,
+                            true,
+                            epsilon
+                        );
                     }
 
                     if (current.pass.count == 0 || current.source.count == 0) {
@@ -259,12 +285,21 @@ namespace CE::BSPC {
 
         // Calls fn(i) for i in [0, count); each call must own its output.
         template <typename Fn>
-        void ParallelFor(size_t count, size_t threads, Fn&& fn) {
+        void ParallelFor(
+            size_t count,
+            size_t threads,
+            Fn&& fn,
+            Common::Progress* progress = nullptr
+        ) {
             std::atomic<size_t> next{0};
 
             const auto work = [&]() {
                 for (size_t i = next++; i < count; i = next++) {
                     fn(i);
+
+                    if (progress != nullptr) {
+                        progress->Advance();
+                    }
                 }
             };
 
@@ -295,7 +330,8 @@ namespace CE::BSPC {
     Result<VisData> BuildVis(
         const BspTree& tree,
         const PortalGraph& graph,
-        const VisOptions& options
+        const VisOptions& options,
+        Common::Progress* progress
     ) {
         const float epsilon = options.epsilon;
         const size_t node_count = tree.nodes.size();
@@ -351,34 +387,61 @@ namespace CE::BSPC {
             }
 
             forward.winding.count = static_cast<int>(portal.winding.Size());
-            std::copy(portal.winding.points.begin(), portal.winding.points.end(),
-                forward.winding.p.begin());
+
+            std::copy(
+                portal.winding.points.begin(),
+                portal.winding.points.end(),
+                forward.winding.p.begin()
+            );
+
             forward.plane = portal.plane;
             forward.from = back;
             forward.to = front;
 
             VisPortal reverse = forward;
-            reverse.plane = Plane{-portal.plane.normal, -portal.plane.distance};
+            reverse.plane = Plane{
+                -portal.plane.normal,
+                -portal.plane.distance
+            };
             reverse.from = front;
             reverse.to = back;
-            std::reverse(reverse.winding.p.begin(),
-                reverse.winding.p.begin() + reverse.winding.count);
+
+            std::reverse(
+                reverse.winding.p.begin(),
+                reverse.winding.p.begin() + reverse.winding.count
+            );
 
             for (VisPortal* directed : {&forward, &reverse}) {
                 outgoing[directed->from].push_back(
-                    static_cast<uint32_t>(portals.size()));
+                    static_cast<uint32_t>(portals.size())
+                );
+
                 portals.push_back(std::move(*directed));
             }
         }
 
         const size_t count = portals.size();
         const size_t words = (count + 63) / 64;
+
         const size_t threads = options.threads != 0
             ? options.threads
             : std::max(1u, std::thread::hardware_concurrency());
 
-        // Pass 1: a portal can only be seen if it is partly in front of the
-        // viewer's portal, faces away from it, and is connected to it.
+        const uint64_t cluster_count = vis.cluster_count;
+        const uint64_t pair_count =
+            cluster_count * (cluster_count - 1) / 2;
+
+        const uint64_t total_work =
+            static_cast<uint64_t>(count) +
+            (options.fast ? 0 : static_cast<uint64_t>(count)) +
+            cluster_count +
+            pair_count;
+
+        if (progress != nullptr) {
+            progress->Set(0, total_work);
+        }
+
+        // Pass 1: generate potentially visible portal candidates.
         ParallelFor(count, threads, [&](size_t i) {
             VisPortal& base = portals[i];
             Bits candidates(words, 0);
@@ -394,7 +457,9 @@ namespace CE::BSPC {
                 bool behind = false;
 
                 for (int k = 0; k < base.winding.count && !behind; ++k) {
-                    behind = portals[j].plane.SignedDistance(base.winding.p[k]) < -epsilon;
+                    behind = portals[j].plane.SignedDistance(
+                        base.winding.p[k]
+                    ) < -epsilon;
                 }
 
                 if (ahead && behind) {
@@ -403,6 +468,7 @@ namespace CE::BSPC {
             }
 
             base.might.assign(words, 0);
+
             std::vector<uint8_t> seen(vis.cluster_count, 0);
             std::vector<int32_t> pending{base.to};
             seen[base.to] = 1;
@@ -424,7 +490,7 @@ namespace CE::BSPC {
                     }
                 }
             }
-        });
+        }, progress);
 
         // Pass 2: clip sight lines through chains of portals. Cheap portals go
         // first so later ones can reuse their results. Results are published a
@@ -443,8 +509,14 @@ namespace CE::BSPC {
 
             std::vector<uint32_t> order(count);
             std::iota(order.begin(), order.end(), 0u);
-            std::stable_sort(order.begin(), order.end(),
-                [&](uint32_t a, uint32_t b) { return size[a] < size[b]; });
+
+            std::stable_sort(
+                order.begin(),
+                order.end(),
+                [&](uint32_t a, uint32_t b) {
+                    return size[a] < size[b];
+                }
+            );
 
             constexpr size_t kBatch = 64;
 
@@ -455,12 +527,22 @@ namespace CE::BSPC {
                     VisPortal& base = portals[order[start + k]];
 
                     Flow flow{
-                        portals, outgoing, done, base, epsilon,
-                        options.max_steps_per_portal, {}, {}, {}, 0,
+                        portals,
+                        outgoing,
+                        done,
+                        base,
+                        epsilon,
+                        options.max_steps_per_portal,
+                        {},
+                        {},
+                        {},
+                        0,
                     };
+
                     flow.visible.assign(words, 0);
                     flow.on_path.assign(vis.cluster_count, 0);
                     flow.on_path[base.from] = 1;
+
                     flow.levels.emplace_back();
                     flow.levels[0].source = base.winding;
                     flow.levels[0].pass = base.winding;
@@ -473,7 +555,7 @@ namespace CE::BSPC {
                         base.visible = base.might;
                         fell_back[order[start + k]] = 1;
                     }
-                });
+                }, progress);
 
                 for (size_t k = start; k < end; ++k) {
                     done[order[k]] = 1;
@@ -481,11 +563,13 @@ namespace CE::BSPC {
             }
         }
 
+        // Build the PVS bit rows.
         const size_t row_bytes = vis.RowBytes();
         vis.bits.assign(row_bytes * vis.cluster_count, 0);
 
         const auto mark = [&](size_t from, size_t to) {
-            vis.bits[from * row_bytes + to / 8] |= static_cast<uint8_t>(1u << (to % 8));
+            vis.bits[from * row_bytes + to / 8] |=
+                static_cast<uint8_t>(1u << (to % 8));
         };
 
         for (uint32_t cluster = 0; cluster < vis.cluster_count; ++cluster) {
@@ -493,7 +577,10 @@ namespace CE::BSPC {
 
             for (const uint32_t index : outgoing[cluster]) {
                 const VisPortal& portal = portals[index];
-                const Bits& seen = options.fast ? portal.might : portal.visible;
+                const Bits& seen = options.fast
+                    ? portal.might
+                    : portal.visible;
+
                 mark(cluster, portal.to);
 
                 for (size_t j = 0; j < count; ++j) {
@@ -502,21 +589,36 @@ namespace CE::BSPC {
                     }
                 }
             }
+
+            if (progress != nullptr) {
+                progress->Advance();
+            }
         }
 
-        // Sight is mutual. Both directions are conservative, so if either one
-        // rules a pair out, it is safe to drop it.
+        // Sight is mutual. Both directions are conservative.
         for (uint32_t a = 0; a < vis.cluster_count; ++a) {
             for (uint32_t b = a + 1; b < vis.cluster_count; ++b) {
                 if (!vis.CanSee(a, b) || !vis.CanSee(b, a)) {
-                    vis.bits[a * row_bytes + b / 8] &= static_cast<uint8_t>(~(1u << (b % 8)));
-                    vis.bits[b * row_bytes + a / 8] &= static_cast<uint8_t>(~(1u << (a % 8)));
+                    vis.bits[a * row_bytes + b / 8] &=
+                        static_cast<uint8_t>(~(1u << (b % 8)));
+
+                    vis.bits[b * row_bytes + a / 8] &=
+                        static_cast<uint8_t>(~(1u << (a % 8)));
+                }
+
+                if (progress != nullptr) {
+                    progress->Advance();
                 }
             }
         }
 
         vis.fallback_portals = static_cast<uint32_t>(
-            std::count(fell_back.begin(), fell_back.end(), 1));
+            std::count(fell_back.begin(), fell_back.end(), 1)
+        );
+
+        if (progress != nullptr) {
+            progress->Set(total_work, total_work);
+        }
 
         return vis;
     }
@@ -535,6 +637,7 @@ namespace CE::BSPC {
 
         for (uint32_t c = 0; c < vis.cluster_count; ++c) {
             write(4 + 4 * size_t{c}, static_cast<uint32_t>(lump.size()));
+
             const uint8_t* row = vis.bits.data() + c * row_bytes;
 
             for (size_t i = 0; i < row_bytes;) {
@@ -564,6 +667,10 @@ namespace CE::BSPC {
         uint32_t cluster,
         std::vector<uint8_t>& row
     ) {
+        if (lump == nullptr || lump_size < 4) {
+            return false;
+        }
+
         const auto read = [&](size_t at) {
             uint32_t value = 0;
 
@@ -574,10 +681,6 @@ namespace CE::BSPC {
             return value;
         };
 
-        if (lump == nullptr || lump_size < 4) {
-            return false;
-        }
-
         const uint32_t clusters = read(0);
 
         if (cluster >= clusters || (lump_size - 4) / 4 < clusters) {
@@ -586,6 +689,7 @@ namespace CE::BSPC {
 
         const size_t row_bytes = (size_t{clusters} + 7) / 8;
         size_t at = read(4 + 4 * size_t{cluster});
+
         row.clear();
 
         while (row.size() < row_bytes) {

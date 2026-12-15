@@ -3,9 +3,12 @@
 #include <cstdint>
 #include <unordered_map>
 
+#include "ce_common/result.hpp"
+
 #include "ce_runtime/rendering/renderer.hpp"
 #include "ce_runtime/rendering/resources/texture_manager.hpp"
 #include "ce_runtime/rendering/resources/shader_manager.hpp"
+#include "ce_runtime/common/fs/vfs.hpp"
 
 namespace CE::Renderer::Resources {
     struct MaterialHandle {
@@ -36,7 +39,12 @@ namespace CE::Renderer::Resources {
 
     class MaterialManager {
       public:
-        MaterialManager(TextureManager& texture_manager, IRenderer& renderer, ShaderManager& shader_manager);
+        MaterialManager(
+            TextureManager& texture_manager,
+            IRenderer& renderer, 
+            ShaderManager& shader_manager,
+            Common::FS::VFS::VFS& vfs
+        );
 
         MaterialHandle CreateMaterial(TextureHandle tex_handle);
         MaterialHandle CreateMaterial();
@@ -85,6 +93,9 @@ namespace CE::Renderer::Resources {
         bool GetDoubleSided(MaterialHandle handle, bool& outDoubleSided) const;
 
         bool GetShader(MaterialHandle handle, Shader*& outShader) const;
+
+        // Loads a material from the VFS (.cemat)
+        Result<MaterialHandle> LoadMaterial(const std::string& path);
       private:
         struct MaterialEntry {
             Material Resource;
@@ -101,6 +112,7 @@ namespace CE::Renderer::Resources {
         TextureManager& mTextureManager;
         ShaderManager& mShaderManager;
         IRenderer& mRenderer;
+        Common::FS::VFS::VFS& mVFS;
         std::unordered_map<MaterialHandle, MaterialEntry, MaterialHandleHash> mMaterials;
     };
 } // namespace CE::Renderer::Resources

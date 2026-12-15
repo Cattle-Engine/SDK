@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ce_common/async_result.hpp"
 #include "ce_common/result.hpp"
 
 #include "ce_bspc/geometry/winding.hpp"
@@ -49,12 +50,14 @@ namespace CE::BSPC {
     // empty leaves attached to portals whose second leaf is -1.
     Result<LeafConnectivity> BuildLeafConnectivity(
         const BspTree& tree,
-        const PortalGraph& graph
+        const PortalGraph& graph,
+        Common::Progress* progress
     );
 
     Result<PortalGraph> BuildPortalGraph(
         const BspTree& tree,
         const glm::vec3& world_bounds,
-        float epsilon
+        float epsilon,
+        Common::Progress* progress = nullptr
     );
 }
