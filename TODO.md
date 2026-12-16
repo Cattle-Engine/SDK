@@ -121,7 +121,6 @@ export int foo_func() {
 - [ ] make a tdf to json and vice versa in C++
 - [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation
 - [ ] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
-- [ ] 
 - [ ] In ce_griller make it output a "licences" folder with the build
 - [ ] Make ce_griller use a SHA256 hash to verify a toolchain package
 - [ ] When stopping all audio, add the ability to specify what catergories you want to stop. Also allow registeration of custom catergories as strings
@@ -134,6 +133,8 @@ export int foo_func() {
     - [ ] Angelscript script maker
     - [ ] Intergration with ce_griller >:)
 - [ ] Angelscript bindings for the render texture stuff
+- [ ] Angelscript binding for CE::Result
+- [ ] Angelscript binding for MaterialManager::LoadMaterial
 
 - [ ] Make the animated textures thing be able to be used with materials
 - [ ] Bloom
