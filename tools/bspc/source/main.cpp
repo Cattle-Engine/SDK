@@ -3,6 +3,8 @@
 #include "ce_bspc/bsp/portal.hpp"
 #include "ce_bspc/bsp/vis.hpp"
 #include "ce_bspc/global.hpp"
+#include "ce_bspc/bsp/mesh.hpp"
+#include "ce_bspc/io/cebsp.hpp"
 
 #include "ce_common/async_result.hpp"
 
@@ -265,11 +267,57 @@ int main(const int argc, const char** argv) {
     std::cout << "Fallback portals: "
               << vis_data.fallback_portals << '\n';
 
-    std::vector<uint8_t> vis_lump = CE::BSPC::SerializeVis(vis_data);
+    std::cout << "\nBuilding mesh\n";
 
-    std::cout << "VIS lump generated successfully.\n";
-    std::cout << "VIS lump size: " << vis_lump.size() << " bytes\n";
+    CE::Common::AsyncResult<CE::BSPC::BspMesh> mesh_task(
+        [&bsp_tree](CE::Common::Progress& progress) {
+            return CE::BSPC::BuildBspMesh(bsp_tree, {}, &progress);
+        }
+    );
 
+    auto mesh_result = WaitForTask("Building mesh", mesh_task);
+
+    if (!mesh_result) {
+        std::cerr << "Failed to build mesh:\n";
+        for (const CE::Error& error : mesh_result.GetErrors()) {
+            std::cerr << "  " << error.message << " [" << error.context << "]\n";
+        }
+        return 1;
+    }
+
+    const auto& mesh = mesh_result.Value();
+    const auto& s = mesh.stats;
+
+    std::cout << "Faces: " << s.faces_generated << " generated, "
+            << s.faces_deduped << " deduped, "
+            << s.faces_culled_buried << " buried, "
+            << s.faces_merged << " merges, "
+            << s.faces_final << " final\n"
+            << "T-junction vertices added: " << s.tjunction_vertices_added << '\n'
+            << "Vertices: " << mesh.vertices.size() << '\n';
+
+    auto bytes = CE::BSPC::IO::SerializeCeBsp(
+        bsp_tree, mesh, vis_data, CE::BSPC::Global::gWorldBounds
+    );
+
+    if (!bytes) {
+        std::cerr << "Failed to serialize map:\n";
+        for (const CE::Error& error : bytes.GetErrors()) {
+            std::cerr << "  " << error.message << " [" << error.context << "]\n";
+        }
+        return 1;
+    }
+
+    auto written = CE::BSPC::IO::WriteCeBspFile(output_path, bytes.Value());
+
+    if (!written) {
+        std::cerr << "Failed to write output:\n";
+        for (const CE::Error& error : written.GetErrors()) {
+            std::cerr << "  " << error.message << " [" << error.context << "]\n";
+        }
+        return 1;
+    }
+
+    std::cout << "Wrote " << written.Value() << " bytes to " << output_path << '\n';
     return 0;
-
 }

@@ -98,9 +98,9 @@ namespace CE::Renderer::Resources {
         Result<MaterialHandle> LoadMaterial(const std::string& path);
       private:
         // oldest material file version supported
-        static const int32_t kOldestSupportedMaterialFileVersion = 1;
+        static constexpr int32_t kOldestSupportedMaterialFileVersion = 1;
         // current material file version. Allows us to reject too new files which may have invalid formatting
-        static const int32_t kCurrentMaterialFileVersion = 1;
+        static constexpr int32_t kCurrentMaterialFileVersion = 1;
 
         struct MaterialEntry {
             Material Resource;
