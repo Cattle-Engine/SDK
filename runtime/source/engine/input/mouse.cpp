@@ -6,7 +6,7 @@
 
 namespace CE::Input {
 
-    Mouse::Mouse(int windowID) : gWindowID(windowID) {}
+    Mouse::Mouse(int windowID) : mWindowID(windowID) {}
 
     constexpr int Mouse::ToIndex(MouseButtons button) {
         switch (button) {
@@ -26,17 +26,17 @@ namespace CE::Input {
     }
 
     void Mouse::Update() {
-        gPrevious = gCurrent;
+        mPrevious = mCurrent;
 
-        gDX = gDY = 0;
-        gWheelX = gWheelY = 0;
+        mDX = mDY = 0;
+        mWheelX = mWheelY = 0;
 
         float x = 0.0f, y = 0.0f;
         SDL_GetMouseState(&x, &y);
-        gX = static_cast<int>(x);
-        gY = static_cast<int>(y);
+        mX = static_cast<int>(x);
+        mY = static_cast<int>(y);
 
-        auto indices = CE::SDL_Events::GetWindowEventIndices(gWindowID);
+        auto indices = CE::SDL_Events::GetWindowEventIndices(mWindowID);
 
         for (size_t idx : indices) {
             const SDL_Event& event = CE::SDL_Events::gEvents[idx];
@@ -49,23 +49,23 @@ namespace CE::Input {
                 int i = ToIndex(btn);
 
                 if (i >= 0) {
-                    gCurrent[i] = (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+                    mCurrent[i] = (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
                 }
                 break;
             }
 
             case SDL_EVENT_MOUSE_MOTION: {
-                gX = event.motion.x;
-                gY = event.motion.y;
+                mX = event.motion.x;
+                mY = event.motion.y;
 
-                gDX += event.motion.xrel;
-                gDY += event.motion.yrel;
+                mDX += event.motion.xrel;
+                mDY += event.motion.yrel;
                 break;
             }
 
             case SDL_EVENT_MOUSE_WHEEL: {
-                gWheelX += event.wheel.x;
-                gWheelY += event.wheel.y;
+                mWheelX += event.wheel.x;
+                mWheelY += event.wheel.y;
                 break;
             }
             }
@@ -74,17 +74,17 @@ namespace CE::Input {
 
     bool Mouse::IsButtonDown(MouseButtons button) const {
         int i = ToIndex(button);
-        return (i >= 0) ? gCurrent[i] : false;
+        return (i >= 0) ? mCurrent[i] : false;
     }
 
     bool Mouse::IsButtonPressed(MouseButtons button) const {
         int i = ToIndex(button);
-        return (i >= 0) ? (gCurrent[i] && !gPrevious[i]) : false;
+        return (i >= 0) ? (mCurrent[i] && !mPrevious[i]) : false;
     }
 
     bool Mouse::IsButtonReleased(MouseButtons button) const {
         int i = ToIndex(button);
-        return (i >= 0) ? (!gCurrent[i] && gPrevious[i]) : false;
+        return (i >= 0) ? (!mCurrent[i] && mPrevious[i]) : false;
     }
 
     void Mouse::SetCursorVisibility(MouseVisibility visiblity) {
@@ -96,7 +96,7 @@ namespace CE::Input {
     }
 
     void Mouse::LockCursor(bool lock) {
-        SDL_Window* window = SDL_GetWindowFromID(static_cast<SDL_WindowID>(gWindowID));
+        SDL_Window* window = SDL_GetWindowFromID(static_cast<SDL_WindowID>(mWindowID));
 
         SDL_SetWindowRelativeMouseMode(window, lock);
     }

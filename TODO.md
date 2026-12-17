@@ -75,6 +75,7 @@ List of bindings to do:
 - [X] Tone mapping
 - [X] Add an ECS
 - [X] Add a Game_PackageName requirement to Gameinfo.txt, for use with paths as a stable identifier (like android package names, org.cattle_engine.example)
+- [X] make a tdf to json and vice versa in C++
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -118,7 +119,6 @@ export int foo_func() {
 
 }
 ```
-- [ ] make a tdf to json and vice versa in C++
 - [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation
 - [ ] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
 - [ ] In ce_griller make it output a "licences" folder with the build
@@ -132,6 +132,7 @@ export int foo_func() {
     - [ ] Bottom bar thing like in VSCode that you can pull up from the bottom for logs and crap
     - [ ] Angelscript script maker
     - [ ] Intergration with ce_griller >:)
+- [ ] Make the runtime load a compiled BSP
 - [ ] Angelscript bindings for the render texture stuff
 - [ ] Angelscript binding for CE::Result
 - [ ] Angelscript binding for MaterialManager::LoadMaterial

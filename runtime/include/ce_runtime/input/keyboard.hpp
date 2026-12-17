@@ -7,6 +7,7 @@
 namespace CE::Input {
     // "Borrowed" from raylib, and then modified
     // Probably should put the licence for raylib at the bottom, so... look at the bottom
+    // NOLINTBEGIN
     enum class KeyboardKeys {
         // Alphanumeric keys
         KEY_APOSTROPHE = SDL_SCANCODE_APOSTROPHE,      // Key: '
@@ -117,6 +118,7 @@ namespace CE::Input {
         KEY_KP_ENTER = SDL_SCANCODE_KP_ENTER,       // Key: Keypad Enter
         KEY_KP_EQUAL = SDL_SCANCODE_KP_EQUALS,      // Key: Keypad =
     };
+    // NOLINTEND
 
     class Keyboard {
       public:
@@ -128,9 +130,9 @@ namespace CE::Input {
         std::string GetPressedKeysString() const;
 
       private:
-        bool gCurrent[SDL_SCANCODE_COUNT] = {};
-        bool gPrevious[SDL_SCANCODE_COUNT] = {};
-        int gWindowID;
+        bool mCurrent[SDL_SCANCODE_COUNT] = {};
+        bool mPrevious[SDL_SCANCODE_COUNT] = {};
+        int mWindowID;
     };
 } // namespace CE::Input
 

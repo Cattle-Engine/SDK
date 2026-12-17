@@ -12,6 +12,7 @@
     "zstd",
     "lz4",
     "glslang",
+    "nlohmann-json",
     {
       "name": "sdl3",
       "features": [
