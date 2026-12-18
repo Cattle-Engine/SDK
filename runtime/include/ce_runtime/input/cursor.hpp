@@ -53,15 +53,20 @@ namespace CE::Input::Cursor {
 
     using SystemDefaultCursor = Cursor;
 
+    struct CursorFrame {
+        std::string texture_path;
+        uint32_t duration = 0;
+    };
+
     class CursorManager {
         public:
             CursorManager(Common::FS::VFS::VFS& vfs);
 
-            void SetCurrentCursor(Cursor cursor);
+            // Sets the cursor to whatever is in the current CursorSet 
+            void SetCursor(Cursor cursor);
 
             // Creates a new cursor set with the cursors defaulted to the system cursors.
             Result<CursorSet> CreateCursorSet();
-
             // Unloads an entire cursor set
             void UnloadCursorSet(CursorSet set);
 
@@ -77,9 +82,8 @@ namespace CE::Input::Cursor {
                 CursorSet cursor_set, 
                 Cursor cursor, 
                 const std::string& path,
-                std::optional<glm::vec2> hotspot = std::nullopt
+                glm::vec2 hotspot = glm::vec2{0,0}
             );
-
 
             /**
                 @brief Assigns a system cursor to the specified cursor slot.
@@ -98,9 +102,18 @@ namespace CE::Input::Cursor {
         private:
             struct CursorData {
                 std::array<SDL_Cursor*, SDL_SYSTEM_CURSOR_COUNT> cursors{};
+
+                ~CursorData() {
+                    for (SDL_Cursor* cursor : cursors) {
+                        if (cursor) {
+                            SDL_DestroyCursor(cursor);
+                        }
+                    }
+                }
             };
 
             Utils::SlotPool<CursorData, CursorSetTag> mCursorPool;
             Common::FS::VFS::VFS& mVFS;
-    };  
+            CursorSet mCurrentSet;     
+    }; 
 }
