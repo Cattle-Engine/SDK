@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <functional>
 
 #include "ce_common/as_compiler/ast.hpp"
 #include "ce_common/as_compiler/preprocessor.hpp"
@@ -13,6 +14,7 @@ namespace CE::Scripting::Impl::Semantics {
         std::vector<AST::ASTTypeRef> Parameters;
     };
 
+
     struct Symbol {
         AST::ASTDeclaration::Kind Kind;
         std::string QualifiedName; // eg: "Foo::Test"
@@ -21,6 +23,39 @@ namespace CE::Scripting::Impl::Semantics {
         SourceLocation Location;
         bool Exported = false;
         FunctionSignature Signature; // only used for functions
+    };
+
+    enum class AttributeTarget {
+        Function,
+        Global,
+        Type,
+        Namespace,
+        Member,
+    };
+
+    using AttributeHandler = std::function<void(
+        const AST::ASTAttribute&,
+        const AST::ASTDeclaration&,
+        const Symbol&
+    )>;
+
+    struct ASTAttributeInfo {
+        std::string Name;
+        std::vector<AttributeTarget> AllowedTargets;
+        size_t MinArguments = 0;
+        size_t MaxArguments = 0;
+        bool AllowMultiple = false;
+        AttributeHandler Handler;
+    };
+
+    class AttributeRegistry {
+    public:
+        void Register(ASTAttributeInfo info);
+
+        const ASTAttributeInfo* Find(const std::string& name) const;
+
+    private:
+        std::unordered_map<std::string, ASTAttributeInfo> mAttributes;
     };
 
     class SymbolTable {
@@ -83,6 +118,8 @@ namespace CE::Scripting::Impl::Semantics {
         const Symbol* FindDeclarationSymbol(const std::string& qualified_name, const std::string& module_path,
                                             const AST::ASTDeclaration& decl) const;
 
+
+        AttributeRegistry GetAttributeRegistry() { return mAttributeRegistry; }
       private:
         struct ExportInfo {
             std::string OriginalName;
@@ -104,6 +141,17 @@ namespace CE::Scripting::Impl::Semantics {
         Preprocessor& mPreprocessor;
         std::unordered_map<std::string, std::vector<ExportInfo>> mModuleUsing;
         std::unordered_map<std::string, std::string> mModuleSources;
+
+        AttributeRegistry mAttributeRegistry;
+
+        void ValidateAttributes(
+            const std::vector<AST::ASTAttribute>& attributes,
+            AttributeTarget target
+        ) const;
+
+        void ValidateDeclarationAttributes(
+            const AST::ASTDeclaration& declaration
+        ) const;
 
         void VisitDeclaration(AST::ASTDeclaration& decl, const std::string& enclosing_namespace,
                               const std::string& module_hash, const std::string& module_path);

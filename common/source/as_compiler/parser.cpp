@@ -190,6 +190,75 @@ namespace CE::Scripting::Impl::Parser {
             return keywords.contains(value);
         }
 
+        bool IsAttributeStart() {
+            return Current().Type == Lexer::Token::TokenType::OpenBracket &&
+                Peek().Type == Lexer::Token::TokenType::OpenBracket;
+        }
+
+        // Parses zero or more attribute lists: [[a, b(1, 2)]] [[c]]
+        std::vector<AST::ASTAttribute> ParseAttributes() {
+            using TokenType = Lexer::Token::TokenType;
+            std::vector<AST::ASTAttribute> attributes;
+
+            while (IsAttributeStart()) {
+                Advance(); // [
+                Advance(); // [
+
+                if (Current().Type == TokenType::CloseBracket) {
+                    Error("expected an attribute name, but found an empty attribute list");
+                }
+
+                while (true) {
+                    AST::ASTAttribute attribute;
+                    attribute.Location = Current().Location;
+                    attribute.Name = Expect(TokenType::Identifier, "as an attribute name").Value;
+
+                    while (Current().Type == TokenType::ScopeResolution) {
+                        Advance();
+                        attribute.Name += "::" + Expect(
+                            TokenType::Identifier,
+                            "as an attribute name after '::'"
+                        ).Value;
+                    }
+
+                    if (Match(TokenType::OpenParen)) {
+                        int paren_depth = 0;
+                        while (true) {
+                            if (Current().Type == TokenType::EndOfFile) {
+                                Error(
+                                    "expected ')' to close arguments of attribute '" +
+                                    attribute.Name + "', but reached end of file"
+                                );
+                            }
+                            if (Current().Type == TokenType::OpenParen) {
+                                ++paren_depth;
+                            } else if (Current().Type == TokenType::CloseParen) {
+                                if (paren_depth == 0) {
+                                    break;
+                                }
+                                --paren_depth;
+                            }
+                            attribute.Arguments.push_back(Current());
+                            Advance();
+                        }
+                        Expect(TokenType::CloseParen, "to close arguments of attribute '" + attribute.Name + "'");
+                    }
+
+                    attributes.push_back(std::move(attribute));
+
+                    if (Match(TokenType::Comma)) {
+                        continue;
+                    }
+                    break;
+                }
+
+                Expect(TokenType::CloseBracket, "to close the attribute list with ']]'");
+                Expect(TokenType::CloseBracket, "to close the attribute list with ']]'");
+            }
+
+            return attributes;
+        }
+
         AST::ASTRawDeclaration ParseRawDeclaration(const std::string& kind = "declaration") {
             AST::ASTRawDeclaration raw;
             raw.Kind = kind;
@@ -684,9 +753,44 @@ namespace CE::Scripting::Impl::Parser {
             std::vector<Lexer::Token> body;
             int brace_depth = 1;
 
+            // [[attributes]] on members are removed from the body and recorded
+            // against the name of the member that follows them.
+            std::vector<AST::ASTAttribute> pending_attributes;
+            std::string pending_member;
+            bool awaiting_member = false;
+
             while (brace_depth > 0 &&
                    Current().Type !=
                        Lexer::Token::TokenType::EndOfFile) {
+                if (brace_depth == 1 && IsAttributeStart()) {
+                    auto attributes = ParseAttributes();
+                    pending_attributes.insert(
+                        pending_attributes.end(),
+                        std::make_move_iterator(attributes.begin()),
+                        std::make_move_iterator(attributes.end())
+                    );
+                    awaiting_member = true;
+                    continue;
+                }
+
+                if (awaiting_member && brace_depth == 1) {
+                    const auto token_type = Current().Type;
+                    if (token_type == Lexer::Token::TokenType::OpenParen ||
+                        token_type == Lexer::Token::TokenType::Semicolon ||
+                        token_type == Lexer::Token::TokenType::Assignment ||
+                        token_type == Lexer::Token::TokenType::OpenBrace) {
+                        if (pending_member.empty()) {
+                            Error("attribute list is not followed by a member declaration");
+                        }
+                        type.MemberAttributes.push_back({pending_member, std::move(pending_attributes)});
+                        pending_attributes.clear();
+                        pending_member.clear();
+                        awaiting_member = false;
+                    } else if (token_type == Lexer::Token::TokenType::Identifier) {
+                        pending_member = Current().Value;
+                    }
+                }
+
                 if (Current().Type ==
                     Lexer::Token::TokenType::OpenBrace) {
                     brace_depth++;
@@ -702,6 +806,10 @@ namespace CE::Scripting::Impl::Parser {
                 }
 
                 Advance();
+            }
+
+            if (awaiting_member) {
+                Error("attribute list is not followed by a member declaration");
             }
 
             if (Current().Type ==
@@ -845,6 +953,22 @@ namespace CE::Scripting::Impl::Parser {
 
         AST::ASTDeclaration ParseDeclaration() {
             AST::ASTDeclaration decl;
+
+            decl.Attributes = ParseAttributes();
+            if (!decl.Attributes.empty()) {
+                switch (Current().Type) {
+                    case Lexer::Token::TokenType::EndOfFile:
+                    case Lexer::Token::TokenType::CloseBrace:
+                    case Lexer::Token::TokenType::Semicolon:
+                        Error("attribute list must be followed by a declaration");
+                    case Lexer::Token::TokenType::KeywordImport:
+                    case Lexer::Token::TokenType::KeywordUsing:
+                    case Lexer::Token::TokenType::KeywordAssert:
+                        Error("attributes cannot be applied to imports, 'using' or 'static_assert'");
+                    default:
+                        break;
+                }
+            }
 
             decl.Exported =
                 Match(Lexer::Token::TokenType::KeywordExport);

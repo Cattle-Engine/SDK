@@ -6,6 +6,9 @@
 #include <string>
 #include <optional>
 #include <span>
+#include <utility>
+#include <vector>
+#include <cstdint>
 
 #include "ce_common/utils/slot_pool.hpp"
 #include "ce_common/result.hpp"
@@ -110,6 +113,28 @@ namespace CE::Input::Cursor {
         private:
             struct CursorData {
                 std::array<SDL_Cursor*, SDL_SYSTEM_CURSOR_COUNT> cursors{};
+
+                CursorData() = default;
+
+                CursorData(const CursorData&) = delete;
+                CursorData& operator=(const CursorData&) = delete;
+
+                CursorData(CursorData&& other) noexcept
+                    : cursors(std::exchange(other.cursors, {})) {}
+
+                CursorData& operator=(CursorData&& other) noexcept {
+                    if (this != &other) {
+                        for (SDL_Cursor* cursor : cursors) {
+                            if (cursor) {
+                                SDL_DestroyCursor(cursor);
+                            }
+                        }
+
+                        cursors = std::exchange(other.cursors, {});
+                    }
+
+                    return *this;
+                }
 
                 ~CursorData() {
                     for (SDL_Cursor* cursor : cursors) {

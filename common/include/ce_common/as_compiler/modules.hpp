@@ -77,7 +77,7 @@ namespace CE::Scripting::Impl {
          * @return Returns a std::string with everything resolved to be built to bytecode, throws if an error happened
          */
         std::vector<GeneratedScriptSection> LoadFile(const std::string& filepath);
-        ModuleInfo LoadModule(const std::string& name);
+        // ModuleInfo LoadModule(const std::string& name);
         std::string GetGeneratedEntrypoint(const std::string& source_name) const;
         const std::unordered_map<std::string, std::string>& GetDiagnosticSymbolNames() const {
             return mDiagnosticSymbolNames;

@@ -119,6 +119,14 @@ export int foo_func() {
 
 }
 ```
+
+- [ ] For the angelscript compiler and attributes
+    - [ ] Create some basic attributes, deprecated and some entry point things
+    - [ ] Define compile time attributes and runtime attributes.
+    - [ ] Store attributes in the bytecode (runtime ones)
+    - [ ] Attribute/s for the game state/event (specifically registering a function and stuff)
+    - [ ] Documentation
+
 - [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation
 - [ ] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
 - [ ] In ce_griller make it output a "licences" folder with the build

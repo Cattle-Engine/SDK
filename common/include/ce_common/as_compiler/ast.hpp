@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -67,6 +68,20 @@ namespace CE::Scripting::Impl::AST {
         std::vector<Lexer::Token> Initializer;
     };
 
+    // [[name]] or [[name(arg, ...)]]. Arguments are kept as raw tokens (without
+    // the surrounding parentheses) and are validated later by semantics.
+    struct ASTAttribute {
+        std::string Name; // "entry", or "Foo::bar" when scoped
+        std::vector<Lexer::Token> Arguments;
+        SourceLocation Location;
+    };
+
+    // Attributes attached to a member inside a class/struct body.
+    struct ASTMemberAttributes {
+        std::string Member; // member / method name
+        std::vector<ASTAttribute> Attributes;
+    };
+
     struct ASTType {
         std::string Name;
 
@@ -74,6 +89,10 @@ namespace CE::Scripting::Impl::AST {
         // Keeping these verbatim preserves AngelScript interface inheritance.
         std::vector<Lexer::Token> BaseTypes;
         std::vector<Lexer::Token> Body;
+
+        // Attributes found on members of the body. They are stripped from Body
+        // so the emitted AngelScript never sees [[...]].
+        std::vector<ASTMemberAttributes> MemberAttributes;
     };
 
     struct ASTNamespace;
@@ -92,6 +111,7 @@ namespace CE::Scripting::Impl::AST {
         std::string Name;
         SourceLocation Location;
         std::string NameSpace;
+        std::vector<ASTAttribute> Attributes; // [[...]] written before the declaration
 
         std::variant<ASTFunction, ASTGlobal, ASTType, std::shared_ptr<ASTNamespace>, ASTRawDeclaration> Data;
     };

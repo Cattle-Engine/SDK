@@ -769,8 +769,14 @@ namespace CE::Scripting::Impl::Semantics {
         return prefix + suffix;
     }
 
-    void SymanticAnalyser::VisitDeclaration(AST::ASTDeclaration& decl, const std::string& enclosing_namespace,
-                                            const std::string& module_hash, const std::string& module_path) {
+    void SymanticAnalyser::VisitDeclaration(
+        AST::ASTDeclaration& decl, 
+        const std::string& enclosing_namespace,
+        const std::string& module_hash, 
+        const std::string& module_path
+    ) {
+        ValidateDeclarationAttributes(decl);
+
         if (decl.Type == AST::ASTDeclaration::Kind::Namespace) {
             auto ns = std::get<std::shared_ptr<AST::ASTNamespace>>(decl.Data);
             std::string nested_ns = enclosing_namespace.empty() ? ns->Name : enclosing_namespace + "::" + ns->Name;
@@ -1453,6 +1459,107 @@ namespace CE::Scripting::Impl::Semantics {
                     msg += ": " + assertion.Message;
                 throw Exceptions::SemanticError(msg, loc);
             }
+        }
+    }
+
+    void SymanticAnalyser::ValidateDeclarationAttributes(
+        const AST::ASTDeclaration& declaration
+    ) const {
+        AttributeTarget target;
+
+        switch (declaration.Type) {
+        case AST::ASTDeclaration::Kind::Function:
+            target = AttributeTarget::Function;
+            break;
+
+        case AST::ASTDeclaration::Kind::Global:
+            target = AttributeTarget::Global;
+            break;
+
+        case AST::ASTDeclaration::Kind::Type:
+            target = AttributeTarget::Type;
+            break;
+
+        case AST::ASTDeclaration::Kind::Namespace:
+            target = AttributeTarget::Namespace;
+            break;
+
+        default:
+            return;
+        }
+
+        ValidateAttributes(declaration.Attributes, target);
+    }
+
+    void SymanticAnalyser::ValidateAttributes(
+        const std::vector<AST::ASTAttribute>& attributes,
+        AttributeTarget target
+    ) const {
+        std::unordered_set<std::string> seen;
+
+        for (const auto& attribute : attributes) {
+            const auto* info = mAttributeRegistry.Find(attribute.Name);
+
+            if (!info) {
+                throw Exceptions::SemanticError(
+                    "Unknown attribute '" + attribute.Name + "'",
+                    attribute.Location
+                );
+            }
+
+            if (!info->AllowMultiple && !seen.insert(attribute.Name).second) {
+                throw Exceptions::SemanticError(
+                    "Attribute '" + attribute.Name + "' cannot be specified multiple times",
+                    attribute.Location
+                );
+            }
+
+            const bool target_allowed = std::find(
+                info->AllowedTargets.begin(),
+                info->AllowedTargets.end(),
+                target
+            ) != info->AllowedTargets.end();
+
+            if (!target_allowed) {
+                throw Exceptions::SemanticError(
+                    "Attribute '" + attribute.Name + "' is not valid on this declaration",
+                    attribute.Location
+                );
+            }
+
+            const size_t argument_count = attribute.Arguments.size();
+
+            if (argument_count < info->MinArguments ||
+                argument_count > info->MaxArguments) {
+                throw Exceptions::SemanticError(
+                    "Invalid number of arguments for attribute '" + attribute.Name + "'",
+                    attribute.Location
+                );
+            }
+        }
+    }
+    
+    const ASTAttributeInfo* AttributeRegistry::Find(const std::string& name) const {
+        const auto it = mAttributes.find(name);
+
+        if (it == mAttributes.end()) {
+            return nullptr;
+        }
+
+        return &it->second;
+    }
+
+    void AttributeRegistry::Register(ASTAttributeInfo info) {
+        if (info.Name.empty()) {
+            throw std::invalid_argument("Attribute name cannot be empty");
+        }
+
+        auto [it, inserted] = mAttributes.emplace(info.Name, std::move(info));
+
+        if (!inserted) {
+            throw std::runtime_error(
+                "Attribute '" + it->first + "' is already registered"
+            );
         }
     }
 } // namespace CE::Scripting::Impl::Semantics

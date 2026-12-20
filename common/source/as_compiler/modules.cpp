@@ -116,13 +116,16 @@ namespace CE::Scripting::Impl {
         Semantics::SymanticAnalyser analyser(mPreprocessor, mImportPaths);
         analyser.SetModuleSource(absolute.string(), processed_source);
         analyser.CheckModule(root, absolute.string());
+
         for (const auto& [module_path, module] : analyser.GetParsedModules()) {
             for (const auto& declaration : module.Declarations) {
                 CollectDiagnosticSymbolNames(declaration, module_path, "", analyser, mDiagnosticSymbolNames,
                                              mGeneratedSymbols);
             }
         }
+
         mEntrypoints.clear();
+        
         for (const std::string& source_name : {std::string("main"), std::string("update"), std::string("imgui")}) {
             if (const auto* symbol = analyser.FindSymbol(source_name, absolute.string())) {
                 if (symbol->Kind == AST::ASTDeclaration::Kind::Function) {
@@ -149,6 +152,9 @@ namespace CE::Scripting::Impl {
         return sections;
     }
 
+    /*
+    Nothing explicitly calls this?
+
     ModuleInfo ModuleImporter::LoadModule(const std::string& name) {
         ModuleInfo info;
         info.Name = name;
@@ -162,6 +168,8 @@ namespace CE::Scripting::Impl {
         info.Hash = Utils::Hash64(source);
         return info;
     }
+    
+    */
 
     std::string ModuleImporter::GetGeneratedEntrypoint(const std::string& source_name) const {
         auto entrypoint = mEntrypoints.find(source_name);
