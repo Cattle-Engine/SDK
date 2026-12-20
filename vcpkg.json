@@ -79,13 +79,17 @@
   ],
   "overrides": [
     {
-        "name": "angelscript",
-        "version": "2.38.0"
+      "name": "angelscript",
+      "version": "2.38.0"
     },
     {
       "name": "libmagic",
       "version": "5.48#0"
+    },
+    {
+      "name": "sdl3",
+      "version": "3.4.22"
     }
-  ],
-  "builtin-baseline": "e6d62cc9ce8f8d9687df14521118f2ec3c10ee6a"
+  ], 
+  "builtin-baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323"
 }

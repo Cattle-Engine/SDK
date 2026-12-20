@@ -9,6 +9,22 @@
 #include <initializer_list>
 
 #include "ce_common/error.hpp"
+#include "ce_common/tracelog.hpp"
+
+#define CE_LOG_ERROR_RETURN(...) \
+do { \
+    auto error = (__VA_ARGS__); \
+    CE_LOG(LogLevel::Error, "[{}] {}", error.context, error.message); \
+    return error; \
+} while (false)
+
+#define CE_CF_LOG_ERROR_RETURN(...) \
+do { \
+    auto error = (__VA_ARGS__); \
+    CE_CF_LOG(LogLevel::Error, "{}", error.message); \
+    return error; \
+} while (false)
+
 
 namespace CE {
     using Errors = std::vector<Error>;

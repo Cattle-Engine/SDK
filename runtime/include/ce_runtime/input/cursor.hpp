@@ -5,6 +5,7 @@
 #include <array>
 #include <string>
 #include <optional>
+#include <span>
 
 #include "ce_common/utils/slot_pool.hpp"
 #include "ce_common/result.hpp"
@@ -35,22 +36,14 @@ namespace CE::Input::Cursor {
         SResize,     /* Window resize bottom. May be NS_RESIZE. */
         SWResize,    /* Window resize bottom-left. May be NESW_RESIZE. */
         WResize,     /* Window resize left. May be EW_RESIZE. */
-        ContextMenu, /* A context menu is available for the object under the cursor.  */
-        Help,        /* Help is available for the object under the cursor.  */
-        Cell,        /* A set of cells may be selected.  */
-        VerticalText,/* Text selection. May be TEXT  */
-        Alias,       /* A shortcut is to be created.  */
-        Copy,        /* Something is to be copied.  */
-        NoDrop,      /* The dragged item cannot be dropped at this location. May be NOT_ALLOWED.  */
-        Grab,        /* The object under the cursor can be grabbed  */
-        Grabbing,    /* An object is currently being grabbed.  */
-        ColResize,   /* Column resize. May be EW_RESIZE.  */
-        RowResize,   /* Row resize. May be NS_RESIZE.  */
-        AllScroll,   /* Four pointed arrow pointing north, south, east, and west.  */
-        ZoomIn,      /* Zoom in.  */
-        ZoomOut,     /* Zoom out.  */
+        Count,
     };
 
+    static_assert(
+        static_cast<size_t>(Cursor::Count) == SDL_SYSTEM_CURSOR_COUNT,
+        "Cursor enum must match SDL_SystemCursor."
+    );
+    
     using SystemDefaultCursor = Cursor;
 
     struct CursorFrame {
@@ -63,8 +56,10 @@ namespace CE::Input::Cursor {
             CursorManager(Common::FS::VFS::VFS& vfs);
 
             // Sets the cursor to whatever is in the current CursorSet 
-            void SetCursor(Cursor cursor);
-
+            Status SetCursor(Cursor cursor);
+            // Sets the current cursor set
+            Status SetCurrentCursorSet(CursorSet cursor_set);
+            
             // Creates a new cursor set with the cursors defaulted to the system cursors.
             Result<CursorSet> CreateCursorSet();
             // Unloads an entire cursor set
@@ -84,6 +79,21 @@ namespace CE::Input::Cursor {
                 const std::string& path,
                 glm::vec2 hotspot = glm::vec2{0,0}
             );
+            
+            /**
+             * @brief Loads a set of images from the VFS for an animated cursor
+             * 
+             * @param cursor_set The cursor set to apply to
+             * @param cursor The specific cursor to set
+             * @param frames Frames to load
+             * @param hotspot The exact pixel within the cursor iamage SDL considers the actual position (defaults to 0/0)
+             */
+            Status LoadAnimatedCursor(
+                CursorSet cursor_set,
+                Cursor cursor,
+                std::span<const CursorFrame> frames,
+                glm::vec2 hotspot = glm::vec2{0, 0}
+            );
 
             /**
                 @brief Assigns a system cursor to the specified cursor slot.
@@ -97,8 +107,6 @@ namespace CE::Input::Cursor {
                 Cursor cursor,
                 std::optional<SystemDefaultCursor> system_cursor = std::nullopt
             );
-
-            bool SetCurrentCursorSet(CursorSet cursor_set);
         private:
             struct CursorData {
                 std::array<SDL_Cursor*, SDL_SYSTEM_CURSOR_COUNT> cursors{};

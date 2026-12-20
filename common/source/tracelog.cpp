@@ -27,6 +27,49 @@ namespace {
 
     std::string gLoggingPrefix;
     std::vector<std::pair<CECommon::LogLevel, std::string>> gLogs;
+    
+    
+    std::string GetFunctionName(const std::source_location& loc) {
+        std::string_view function = loc.function_name();
+        
+        if (function.empty())
+            return "Unknown";
+        
+        // Find the beginning of the argument list.
+        size_t args_pos = function.find('(');
+        
+        // Skip the parentheses belonging to operator().
+        if (args_pos != std::string_view::npos &&
+            function.substr(0, args_pos).ends_with("operator")) {
+            size_t operator_end = function.find(')', args_pos);
+        
+        if (operator_end != std::string_view::npos)
+            args_pos = function.find('(', operator_end);
+            }
+            
+            if (args_pos != std::string_view::npos)
+                function = function.substr(0, args_pos);
+        
+        // Preserve overloaded and conversion operators.
+        size_t operator_pos = function.rfind("operator");
+        
+        if (operator_pos != std::string_view::npos) {
+            size_t name_start = function.find_last_of(" \t", operator_pos);
+            
+            if (name_start != std::string_view::npos)
+                function.remove_prefix(name_start + 1);
+            
+            return std::string(function);
+        }
+        
+        // Strip return type and calling convention.
+        size_t name_start = function.find_last_of(" \t");
+        
+        if (name_start != std::string_view::npos)
+            function.remove_prefix(name_start + 1);
+        
+        return std::string(function);
+    }
 } // namespace
 
 namespace CECommon {
@@ -114,50 +157,61 @@ namespace CECommon {
         gLogs.clear();
     }
 
-    void LogImpl(LogLevel level, const std::string& message, std::source_location loc) {
+    void LogImpl(
+        LogLevel level, 
+        const std::string& message, 
+        std::source_location loc, 
+        bool show_function
+    ) {
         if (static_cast<int>(level) < static_cast<int>(gLogLevel)) return;
-
+        
         std::ostream& os = std::cout;
         Manip colour = nullptr;
         std::string tag;
-
+        
         switch (level) {
-        case LogLevel::Info:
-            colour = blue;
-            tag = "[INFO]";
-            break;
-        case LogLevel::Warn:
-            colour = yellow;
-            tag = "[WARNING]";
-            break;
-        case LogLevel::Debug:
-            colour = blue;
-            tag = "[DEBUG]";
-            break;
-        case LogLevel::Error:
-            colour = red;
-            tag = "[ERROR]";
-            break;
-        case LogLevel::Fatal:
-            colour = bold_red;
-            tag = "[FATAL]";
-            break;
+            case LogLevel::Info:
+                colour = blue;
+                tag = "[INFO]";
+                break;
+            case LogLevel::Warn:
+                colour = yellow;
+                tag = "[WARNING]";
+                break;
+            case LogLevel::Debug:
+                colour = blue;
+                tag = "[DEBUG]";
+                break;
+            case LogLevel::Error:
+                colour = red;
+                tag = "[ERROR]";
+                break;
+            case LogLevel::Fatal:
+                colour = bold_red;
+                tag = "[FATAL]";
+                break;
         }
         
         std::string log_prefix;
         if (!gLoggingPrefix.empty()) {
             log_prefix = " [" + gLoggingPrefix + "]";
         }
-
+        
+        std::string function_prefix;
+        if (show_function) {
+            function_prefix = std::format("[{}] ", GetFunctionName(loc));        
+        }
+        
         std::string formatted_message =
-            "[" + GetTimestamp() + "] " + tag +
-            log_prefix + " " + GetLocation(loc, level) + message;
-
+        "[" + GetTimestamp() + "] " + tag +
+        log_prefix + " " + GetLocation(loc, level) +
+        function_prefix + message;
+        
         gLogs.emplace_back(level, formatted_message);
-
+        
         if (colour)
             os << colour;
-
+        
         os << formatted_message << reset << std::endl;
     }
 
