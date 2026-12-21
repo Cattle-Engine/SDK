@@ -76,6 +76,7 @@ List of bindings to do:
 - [X] Add an ECS
 - [X] Add a Game_PackageName requirement to Gameinfo.txt, for use with paths as a stable identifier (like android package names, org.cattle_engine.example)
 - [X] make a tdf to json and vice versa in C++
+- [X] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -127,8 +128,11 @@ export int foo_func() {
     - [ ] Attribute/s for the game state/event (specifically registering a function and stuff)
     - [ ] Documentation
 
+
+
+- [ ] LSP for the angelscript bits
 - [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation
-- [ ] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
+- [ ] Bind CursorManager to angelscript
 - [ ] In ce_griller make it output a "licences" folder with the build
 - [ ] Make ce_griller use a SHA256 hash to verify a toolchain package
 - [ ] When stopping all audio, add the ability to specify what catergories you want to stop. Also allow registeration of custom catergories as strings
@@ -138,8 +142,9 @@ export int foo_func() {
 - [ ] Make an editor
     - [ ] Make a basic ACCS viewer
     - [ ] Bottom bar thing like in VSCode that you can pull up from the bottom for logs and crap
-    - [ ] Angelscript script maker
+    - [ ] LSP Intergration
     - [ ] Intergration with ce_griller >:)
+
 - [ ] Make the runtime load a compiled BSP
 - [ ] Angelscript bindings for the render texture stuff
 - [ ] Angelscript binding for CE::Result

@@ -89,7 +89,8 @@ namespace CE::Scripting::Impl::Codegen {
         return result;
     }
 
-    std::string Generator::EmitTypeRef(const AST::ASTTypeRef& type, const std::string& module_path, const std::string& name_space) const {
+    std::string Generator::EmitTypeRef(const AST::ASTTypeRef& type, const std::string& module_path, const std::string& name_space,
+                                       const SourceLocation& location) const {
         std::string name = type.Name;
 
         if (!type.IsAuto) {
@@ -99,11 +100,15 @@ namespace CE::Scripting::Impl::Codegen {
                     : name_space + "::" + name;
 
             if (const auto* symbol = mAnalyser.ResolveSymbol(module_path, qualified)) {
-                if (symbol->Kind == AST::ASTDeclaration::Kind::Type)
+                if (symbol->Kind == AST::ASTDeclaration::Kind::Type) {
                     name = symbol->InternalName;
+                    mAnalyser.NotifyUse(*symbol, location);
+                }
             } else if (const auto* symbol = mAnalyser.ResolveSymbol(module_path, name)) {
-                if (symbol->Kind == AST::ASTDeclaration::Kind::Type)
+                if (symbol->Kind == AST::ASTDeclaration::Kind::Type) {
                     name = symbol->InternalName;
+                    mAnalyser.NotifyUse(*symbol, location);
+                }
             }
         }
 
@@ -120,7 +125,8 @@ namespace CE::Scripting::Impl::Codegen {
                 result += EmitTypeRef(
                     type.TemplateArguments[i],
                     module_path,
-                    name_space
+                    name_space,
+                    location
                 );
             }
 
@@ -254,6 +260,7 @@ namespace CE::Scripting::Impl::Codegen {
             }
 
             if (symbol && symbol->Kind != AST::ASTDeclaration::Kind::Namespace) {
+                mAnalyser.NotifyUse(*symbol, token.Location);
                 token.Value = symbol->InternalName;
                 result.push_back(std::move(token));
                 i = end;
@@ -525,11 +532,11 @@ namespace CE::Scripting::Impl::Codegen {
         if (declaration.Type == AST::ASTDeclaration::Kind::Function) {
             const auto& function = std::get<AST::ASTFunction>(declaration.Data);
             std::string result =
-                EmitTypeRef(function.ReturnType, module_path, name_space) + " " + symbol->InternalName + "(";
+                EmitTypeRef(function.ReturnType, module_path, name_space, declaration.Location) + " " + symbol->InternalName + "(";
             for (size_t i = 0; i < function.Parameters.size(); ++i) {
                 if (i)
                     result += ", ";
-                result += EmitTypeRef(function.Parameters[i].Type, module_path, name_space);
+                result += EmitTypeRef(function.Parameters[i].Type, module_path, name_space, declaration.Location);
                 if (!function.Parameters[i].Direction.empty())
                     result += function.Parameters[i].Direction;
                 result += " " + function.Parameters[i].Name;
@@ -541,7 +548,7 @@ namespace CE::Scripting::Impl::Codegen {
         }
         if (declaration.Type == AST::ASTDeclaration::Kind::Global) {
             const auto& global = std::get<AST::ASTGlobal>(declaration.Data);
-            std::string result = EmitTypeRef(global.Type, module_path, name_space) + " " + symbol->InternalName;
+            std::string result = EmitTypeRef(global.Type, module_path, name_space, declaration.Location) + " " + symbol->InternalName;
             if (!global.Initializer.empty())
                 result += " = " + JoinTokens(RewriteBody(global.Initializer, nullptr, module_path, name_space));
             return result + ";\n";

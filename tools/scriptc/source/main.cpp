@@ -1,5 +1,6 @@
 #include "ce_common/as_compiler.hpp"
 #include "ce_common/as_compiler/preprocessor.hpp"
+#include "ce_common/as_compiler/semantics.hpp"
 
 #include "ce_runtime/scripting/bindings/stl_vector_binder.hpp"
 #include "ce_runtime/scripting/bindings/input/keyboard_enum_registerer.hpp"
@@ -285,6 +286,23 @@ namespace {
         return true;
     }
 
+    // Every attribute scripts may use has to be listed here.
+    void RegisterAttributes(CE::Scripting::Impl::Semantics::AttributeRegistry& registry) {
+        using namespace CE::Scripting::Impl;
+        using Target = AttributeTarget;
+
+        // [[Deprecated("why")]] warns wherever the symbol is used.
+        registry.Register({
+            .Name = "Deprecated",
+            .AllowedTargets = {Target::Function, Target::Global, Target::Type},
+            .Parameters = {{"message", AttributeValueType::String, AttributeValue{std::string{}}}},
+            .OnUse = [](const Semantics::AttributeUse& use) {
+                const auto& why = use.Attribute.Arg<std::string>(0);
+                use.Warn("'" + use.Attribute.QualifiedName + "' is deprecated" + (why.empty() ? "" : ": " + why));
+            },
+        });
+    }
+
     void MessageCallback(const asSMessageInfo* message, void*) {
         const char* section = message->section != nullptr ? message->section : "<unknown>";
 
@@ -372,6 +390,7 @@ namespace {
 
         // The importer and semantic analyser share this preprocessor.
         CE::Scripting::Impl::ModuleImporter importer(import_paths, preprocessor);
+        importer.SetAttributeSetup(RegisterAttributes);
 
         std::vector<CE::Scripting::Impl::GeneratedScriptSection> sections;
 
@@ -381,6 +400,10 @@ namespace {
             std::cerr << "ce_scriptc: failed to load scripts: "
                       << exception.what() << '\n';
             return 1;
+        }
+
+        for (const auto& warning : importer.GetWarnings()) {
+            std::cerr << warning << '\n';
         }
 
         if (sections.empty()) {
@@ -514,6 +537,9 @@ namespace {
                 engine->ShutDownAndRelease();
                 return 1;
             }
+
+            // Not debug info, so written with or without -g.
+            writer.SetAttributes(importer.GetRuntimeAttributes());
 
             if (options.Debug) {
                 writer.SetDebugSymbols(importer.GetGeneratedSymbols());

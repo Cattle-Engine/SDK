@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "ce_common/as_compiler/ast.hpp"
+#include "ce_common/as_compiler/attributes.hpp"
 #include "ce_common/as_compiler/preprocessor.hpp"
 
 namespace CE::Scripting::Impl::Semantics {
@@ -25,27 +26,41 @@ namespace CE::Scripting::Impl::Semantics {
         FunctionSignature Signature; // only used for functions
     };
 
-    enum class AttributeTarget {
-        Function,
-        Global,
-        Type,
-        Namespace,
-        Member,
+    using Impl::AttributeTarget;
+
+    struct AttributeParameter {
+        std::string Name;
+        AttributeValueType Type;
+        std::optional<AttributeValue> Default; // set = the argument may be omitted
     };
 
+    // Runs during analysis. symbol is nullptr for namespaces.
     using AttributeHandler = std::function<void(
-        const AST::ASTAttribute&,
+        const AttributeRecord&,
         const AST::ASTDeclaration&,
-        const Symbol&
+        const Symbol*
     )>;
+
+    // One place in the script that refers to a symbol carrying the attribute.
+    struct AttributeUse {
+        const AttributeRecord& Attribute; // QualifiedName and Arguments of the declaration
+        SourceLocation Location;          // where it is used
+        std::vector<std::string>& Warnings;
+
+        void Warn(const std::string& message) const;
+        [[noreturn]] void Error(const std::string& message) const; // fails the build
+    };
+
+    using AttributeUseHandler = std::function<void(const AttributeUse&)>;
 
     struct ASTAttributeInfo {
         std::string Name;
         std::vector<AttributeTarget> AllowedTargets;
-        size_t MinArguments = 0;
-        size_t MaxArguments = 0;
+        std::vector<AttributeParameter> Parameters;
+        AttributeRetention Retention = AttributeRetention::CompileTime;
         bool AllowMultiple = false;
-        AttributeHandler Handler;
+        AttributeHandler Handler;  // runs once, at the declaration
+        AttributeUseHandler OnUse; // runs at every use (functions, globals and types only)
     };
 
     class AttributeRegistry {
@@ -119,7 +134,16 @@ namespace CE::Scripting::Impl::Semantics {
                                             const AST::ASTDeclaration& decl) const;
 
 
-        AttributeRegistry GetAttributeRegistry() { return mAttributeRegistry; }
+        // Called by the generator for each symbol it resolves; runs the OnUse handlers.
+        void NotifyUse(const Symbol& symbol, const SourceLocation& location) const;
+
+        // "file:line:column: warning: message", filled by OnUse handlers.
+        const std::vector<std::string>& GetWarnings() const { return mWarnings; }
+
+        AttributeRegistry& GetAttributeRegistry() { return mAttributeRegistry; }
+
+        // Runtime-retention attributes of every emitted module. Pass to ByteCodeWriter.
+        const std::vector<AttributeRecord>& GetRuntimeAttributes() const { return mRuntimeAttributes; }
       private:
         struct ExportInfo {
             std::string OriginalName;
@@ -143,6 +167,13 @@ namespace CE::Scripting::Impl::Semantics {
         std::unordered_map<std::string, std::string> mModuleSources;
 
         AttributeRegistry mAttributeRegistry;
+        std::vector<AttributeRecord> mRuntimeAttributes;
+        struct TrackedAttribute {
+            AttributeRecord Record;
+            const ASTAttributeInfo* Info; // owned by mAttributeRegistry
+        };
+        std::unordered_map<std::string, std::vector<TrackedAttribute>> mTracked; // by internal name
+        mutable std::vector<std::string> mWarnings; // the generator only has a const analyser
 
         void ValidateAttributes(
             const std::vector<AST::ASTAttribute>& attributes,
@@ -160,9 +191,11 @@ namespace CE::Scripting::Impl::Semantics {
         std::string GenerateInternalName(const AST::ASTDeclaration& decl, const std::string& namespace_path,
                                          const std::string& module_hash);
         std::string GenerateSignatureHash(const AST::ASTFunction func) const;
-        void CheckAssertions(
+        // Evaluates static_asserts and attribute arguments.
+        void EvaluateCompileTime(
             const AST::ASTModule& module,
-            const std::string& module_path
+            const std::string& module_path,
+            bool include_in_emission
         );
     };
 } // namespace CE::Scripting::Impl::Semantics

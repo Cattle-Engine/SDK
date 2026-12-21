@@ -1,5 +1,6 @@
 #include "ce_common/as_compiler/bytecode.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <ios>
 #include <limits>
@@ -83,6 +84,65 @@ namespace CE::Scripting::Impl {
             return flags;
         }
 
+        // Bytes an attribute record occupies on disk, or 0 if it can't be stored.
+        uint64_t AttributeSize(const AttributeRecord& a) {
+            if (a.Name.empty() || !FitsU32(a.Name) || !FitsU32(a.QualifiedName) || !FitsU32(a.InternalName) ||
+                !FitsU32(a.Member) || a.Arguments.size() > kMaxU32) {
+                return 0;
+            }
+            uint64_t size = Fmt::kAttributeRecordSize + a.Name.size() + a.QualifiedName.size() +
+                            a.InternalName.size() + a.Member.size();
+            for (const auto& argument : a.Arguments) {
+                if (const auto* text = std::get_if<std::string>(&argument)) {
+                    if (!FitsU32(*text)) return 0;
+                    size += 1 + 4 + text->size();
+                } else {
+                    size += 1 + (std::holds_alternative<bool>(argument) ? 1 : 8);
+                }
+            }
+            return size;
+        }
+
+        bool WriteArgument(BinaryWriter& writer, const AttributeValue& value) {
+            if (!writer.WriteU8(static_cast<uint8_t>(value.index()))) return false;
+            if (const auto* i = std::get_if<int64_t>(&value)) return writer.WriteU64(static_cast<uint64_t>(*i));
+            if (const auto* f = std::get_if<double>(&value)) return writer.WriteU64(std::bit_cast<uint64_t>(*f));
+            if (const auto* b = std::get_if<bool>(&value)) return writer.WriteU8(*b ? Fmt::kTrue : Fmt::kFalse);
+            const auto& s = std::get<std::string>(value);
+            return WriteSizedLength(writer, s) && (s.empty() || writer.WriteString(s));
+        }
+
+        bool ReadArgument(BinaryReader& reader, uint64_t end, AttributeValue& out) {
+            uint8_t type = 0;
+            if (!reader.ReadU8(type)) return false;
+            switch (static_cast<AttributeValueType>(type)) {
+            case AttributeValueType::Int:
+            case AttributeValueType::Float: {
+                uint64_t bits = 0;
+                if (!reader.ReadU64(bits)) return false;
+                if (static_cast<AttributeValueType>(type) == AttributeValueType::Int)
+                    out = static_cast<int64_t>(bits);
+                else
+                    out = std::bit_cast<double>(bits);
+                return true;
+            }
+            case AttributeValueType::Bool: {
+                uint8_t b = 0;
+                if (!reader.ReadU8(b) || (b != Fmt::kTrue && b != Fmt::kFalse)) return false;
+                out = b == Fmt::kTrue;
+                return true;
+            }
+            case AttributeValueType::String: {
+                uint32_t length = 0;
+                std::string text;
+                if (!reader.ReadU32(length) || !ReadBoundedString(reader, length, end, text)) return false;
+                out = std::move(text);
+                return true;
+            }
+            }
+            return false;
+        }
+
         // Whether a table location (meta + at least nothing else) fits inside the file.
         bool TableOffsetValid(uint64_t offset, uint64_t header_size, uint64_t file_size) {
             return offset >= header_size && offset <= file_size - Fmt::kTableMetaSize;
@@ -98,6 +158,7 @@ namespace CE::Scripting::Impl {
         if (mLoadResult != 0) {
             mDebugInfo.clear();
             mSections.clear();
+            mAttributes.Clear();
             mEntryPoints.clear();
             mByteCodeStream.reset();
         }
@@ -124,6 +185,7 @@ namespace CE::Scripting::Impl {
         if (const int result = ParseBytecode(reader); result != 0) return result;
         if (const int result = ParseDebugInfomation(reader); result != 0) return result;
         if (const int result = ParseSections(reader); result != 0) return result;
+        if (const int result = ParseAttributes(reader); result != 0) return result;
         return 0;
     }
 
@@ -151,7 +213,9 @@ namespace CE::Scripting::Impl {
         }
 
         // Version 2 added the script section table location to the header.
-        mHeader.header_size = mHeader.version >= 2 ? Fmt::kHeaderSize : Fmt::kHeaderSizeV1;
+        mHeader.header_size = mHeader.version >= 3   ? Fmt::kHeaderSize
+                              : mHeader.version == 2 ? Fmt::kHeaderSizeV2
+                                                     : Fmt::kHeaderSizeV1;
         if (mFileSize < mHeader.header_size) {
             return ToCode(ByteCodeError::Corrupt);
         }
@@ -161,6 +225,14 @@ namespace CE::Scripting::Impl {
             }
         } else {
             mHeader.sections_offset = 0;
+        }
+        mHeader.attributes_offset = 0;
+        if (mHeader.version >= 3 && !binary_reader.ReadU64(mHeader.attributes_offset)) {
+            return ToCode(ByteCodeError::Io);
+        }
+        if (mHeader.attributes_offset != 0 &&
+            !TableOffsetValid(mHeader.attributes_offset, mHeader.header_size, mFileSize)) {
+            return ToCode(ByteCodeError::Corrupt);
         }
 
         if (debug_flag != Fmt::kTrue && debug_flag != Fmt::kFalse) {
@@ -375,6 +447,70 @@ namespace CE::Scripting::Impl {
         return 0;
     }
 
+    int ByteCodeReader::ParseAttributes(BinaryReader& binary_reader) {
+        mAttributes.Clear();
+        if (mHeader.attributes_offset == 0) {
+            return 0;
+        }
+        if (!binary_reader.Seek(mHeader.attributes_offset, std::ios::beg)) {
+            return ToCode(ByteCodeError::Io);
+        }
+
+        uint32_t count = 0;
+        uint64_t end_offset = 0;
+        if (const auto error = ReadTableMeta(binary_reader, mFileSize, Fmt::kAttributeRecordSize, count, end_offset);
+            error != ByteCodeError::None) {
+            return ToCode(error);
+        }
+
+        std::vector<AttributeRecord> records;
+        records.reserve(count);
+
+        for (uint32_t i = 0; i < count; ++i) {
+            uint32_t name_length = 0, qualified_length = 0, internal_length = 0, member_length = 0;
+            uint32_t argument_count = 0;
+            uint8_t target = 0;
+            if (!binary_reader.ReadU32(name_length) || !binary_reader.ReadU32(qualified_length) ||
+                !binary_reader.ReadU32(internal_length) || !binary_reader.ReadU32(member_length) ||
+                !binary_reader.ReadU32(argument_count) || !binary_reader.ReadU8(target)) {
+                return ToCode(ByteCodeError::Io);
+            }
+
+            AttributeRecord record;
+            if (name_length == 0 || target > static_cast<uint8_t>(AttributeTarget::Member) ||
+                !ReadBoundedString(binary_reader, name_length, end_offset, record.Name) ||
+                !ReadBoundedString(binary_reader, qualified_length, end_offset, record.QualifiedName) ||
+                !ReadBoundedString(binary_reader, internal_length, end_offset, record.InternalName) ||
+                !ReadBoundedString(binary_reader, member_length, end_offset, record.Member)) {
+                return ToCode(ByteCodeError::Corrupt);
+            }
+            record.Target = static_cast<AttributeTarget>(target);
+
+            const uint64_t position = binary_reader.Tell();
+            if (position > end_offset || argument_count > (end_offset - position) / Fmt::kMinAttributeArgumentSize) {
+                return ToCode(ByteCodeError::Corrupt);
+            }
+            record.Arguments.resize(argument_count);
+            for (auto& argument : record.Arguments) {
+                if (!ReadArgument(binary_reader, end_offset, argument)) {
+                    return ToCode(ByteCodeError::Corrupt);
+                }
+            }
+            records.push_back(std::move(record));
+        }
+
+        if (count != 0 && binary_reader.Tell() != end_offset) {
+            return ToCode(ByteCodeError::Corrupt);
+        }
+        mAttributes.Assign(std::move(records));
+        return 0;
+    }
+
+    const AttributeIndex& ByteCodeReader::Attributes() {
+        Load();
+        return mAttributes;
+    }
+
     ASByteCodeStream* ByteCodeReader::GetByteCode() {
         if (Load() != 0) {
             return nullptr;
@@ -509,6 +645,19 @@ namespace CE::Scripting::Impl {
             }
         }
 
+        const bool has_attributes = !mAttributes.empty();
+        if (mAttributes.size() > kMaxU32) {
+            return false;
+        }
+        uint64_t attributes_table_size = has_attributes ? Fmt::kTableMetaSize : 0;
+        for (const auto& attribute : mAttributes) {
+            const uint64_t size = AttributeSize(attribute);
+            if (size == 0) {
+                return false;
+            }
+            attributes_table_size += size;
+        }
+
         const uint64_t entry_offset = Fmt::kHeaderSize;
         const uint64_t entry_end = entry_offset + entry_table_size;
         const uint64_t bytecode_offset = entry_end;
@@ -521,6 +670,10 @@ namespace CE::Scripting::Impl {
         const uint64_t sections_offset = has_sections ? bytecode_offset + bytecode_size + debug_table_size : 0;
         const uint64_t sections_end = sections_offset + sections_table_size;
 
+        const uint64_t attributes_offset =
+            has_attributes ? bytecode_offset + bytecode_size + debug_table_size + sections_table_size : 0;
+        const uint64_t attributes_end = attributes_offset + attributes_table_size;
+
         BinaryWriter writer(mOutput);
 
         // header
@@ -531,7 +684,8 @@ namespace CE::Scripting::Impl {
             !writer.WriteU64(bytecode_offset) ||
             !writer.WriteU64(bytecode_size) ||
             !writer.WriteU64(entry_offset) ||
-            !writer.WriteU64(sections_offset)) {
+            !writer.WriteU64(sections_offset) ||
+            !writer.WriteU64(attributes_offset)) {
             return false;
         }
 
@@ -592,6 +746,31 @@ namespace CE::Scripting::Impl {
                 }
                 if (section.GeneratedSource.has_value() && !writer.WriteString(*section.GeneratedSource)) {
                     return false;
+                }
+            }
+        }
+
+        if (has_attributes) {
+            if (!writer.WriteU32(static_cast<uint32_t>(mAttributes.size())) ||
+                !writer.WriteU64(attributes_end)) {
+                return false;
+            }
+            for (const auto& a : mAttributes) {
+                if (!WriteSizedLength(writer, a.Name) || !WriteSizedLength(writer, a.QualifiedName) ||
+                    !WriteSizedLength(writer, a.InternalName) || !WriteSizedLength(writer, a.Member) ||
+                    !writer.WriteU32(static_cast<uint32_t>(a.Arguments.size())) ||
+                    !writer.WriteU8(static_cast<uint8_t>(a.Target))) {
+                    return false;
+                }
+                for (const std::string* text : {&a.Name, &a.QualifiedName, &a.InternalName, &a.Member}) {
+                    if (!text->empty() && !writer.WriteString(*text)) {
+                        return false;
+                    }
+                }
+                for (const auto& argument : a.Arguments) {
+                    if (!WriteArgument(writer, argument)) {
+                        return false;
+                    }
                 }
             }
         }

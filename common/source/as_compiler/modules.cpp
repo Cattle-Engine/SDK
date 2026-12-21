@@ -99,6 +99,8 @@ namespace CE::Scripting::Impl {
         mLoadModules.clear();
         mDiagnosticSymbolNames.clear();
         mGeneratedSymbols.clear();
+        mRuntimeAttributes.clear();
+        mWarnings.clear();
 
         const std::string source = Common::GetScriptFromFS(absolute.string());
         std::string processed_source;
@@ -114,6 +116,9 @@ namespace CE::Scripting::Impl {
         );
 
         Semantics::SymanticAnalyser analyser(mPreprocessor, mImportPaths);
+        if (mAttributeSetup) {
+            mAttributeSetup(analyser.GetAttributeRegistry());
+        }
         analyser.SetModuleSource(absolute.string(), processed_source);
         analyser.CheckModule(root, absolute.string());
 
@@ -148,6 +153,9 @@ namespace CE::Scripting::Impl {
                 section.Source = it->second;
             }
         }
+
+        mRuntimeAttributes = analyser.GetRuntimeAttributes();
+        mWarnings = analyser.GetWarnings();
 
         return sections;
     }

@@ -6,12 +6,18 @@
 #include <vector>
 
 #include <filesystem>
+#include <functional>
 
+#include "ce_common/as_compiler/attributes.hpp"
 #include "ce_common/as_compiler/preprocessor.hpp"
 
 namespace FS = std::filesystem;
 
 namespace CE::Scripting::Impl {
+    namespace Semantics {
+        class AttributeRegistry; // include semantics.hpp to register attributes
+    }
+
     struct GeneratedScriptSection {
         std::string Name;
         std::string Code;
@@ -77,6 +83,18 @@ namespace CE::Scripting::Impl {
          * @return Returns a std::string with everything resolved to be built to bytecode, throws if an error happened
          */
         std::vector<GeneratedScriptSection> LoadFile(const std::string& filepath);
+        // Called on each LoadFile, before analysis, to register the known attributes.
+        void SetAttributeSetup(std::function<void(Semantics::AttributeRegistry&)> setup) {
+            mAttributeSetup = std::move(setup);
+        }
+        // Runtime attributes found by the last successful LoadFile.
+        const std::vector<AttributeRecord>& GetRuntimeAttributes() const {
+            return mRuntimeAttributes;
+        }
+        // Warnings from the last successful LoadFile.
+        const std::vector<std::string>& GetWarnings() const {
+            return mWarnings;
+        }
         // ModuleInfo LoadModule(const std::string& name);
         std::string GetGeneratedEntrypoint(const std::string& source_name) const;
         const std::unordered_map<std::string, std::string>& GetDiagnosticSymbolNames() const {
@@ -96,5 +114,8 @@ namespace CE::Scripting::Impl {
         std::unordered_map<std::string, std::string> mDiagnosticSymbolNames;
         std::vector<GeneratedSymbolInfo> mGeneratedSymbols;
         Preprocessor& mPreprocessor;
+        std::function<void(Semantics::AttributeRegistry&)> mAttributeSetup;
+        std::vector<AttributeRecord> mRuntimeAttributes;
+        std::vector<std::string> mWarnings;
     };
 } // namespace CE::Scripting::Impl

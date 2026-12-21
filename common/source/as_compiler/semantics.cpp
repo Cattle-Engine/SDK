@@ -242,10 +242,10 @@ namespace CE::Scripting::Impl::Semantics {
 
             ConstValue Evaluate() {
                 if (mToks.empty())
-                    Fail("static_assert has an empty condition");
+                    Fail("Empty constant expression");
                 ConstValue v = ParseOr();
                 if (mPos != mToks.size())
-                    Fail("Unexpected '" + mToks[mPos].Text + "' in static_assert condition");
+                    Fail("Unexpected '" + mToks[mPos].Text + "' in constant expression");
                 return v;
             }
 
@@ -309,27 +309,27 @@ namespace CE::Scripting::Impl::Semantics {
                     switch (op) {
                     case '+':
                         if ((y > 0 && x > kMax - y) || (y < 0 && x < kMin - y))
-                            Fail("Integer overflow in static_assert condition");
+                            Fail("Integer overflow in constant expression");
                         return ConstValue::MakeInt(x + y);
                     case '-':
                         if ((y < 0 && x > kMax + y) || (y > 0 && x < kMin + y))
-                            Fail("Integer overflow in static_assert condition");
+                            Fail("Integer overflow in constant expression");
                         return ConstValue::MakeInt(x - y);
                     case '*': {
                         if (std::fabs(static_cast<long double>(x) * static_cast<long double>(y)) >=
                             9223372036854775808.0L)
-                            Fail("Integer overflow in static_assert condition");
+                            Fail("Integer overflow in constant expression");
                         return ConstValue::MakeInt(x * y);
                     }
                     case '/':
                         if (y == 0)
-                            Fail("Division by zero in static_assert condition");
+                            Fail("Division by zero in constant expression");
                         if (x == kMin && y == -1)
-                            Fail("Integer overflow in static_assert condition");
+                            Fail("Integer overflow in constant expression");
                         return ConstValue::MakeInt(x / y);
                     case '%':
                         if (y == 0)
-                            Fail("Modulo by zero in static_assert condition");
+                            Fail("Modulo by zero in constant expression");
                         if (y == -1)
                             return ConstValue::MakeInt(0);
                         return ConstValue::MakeInt(x % y);
@@ -346,11 +346,11 @@ namespace CE::Scripting::Impl::Semantics {
                 case '*': return ConstValue::MakeFloat(x * y);
                 case '/':
                     if (y == 0.0)
-                        Fail("Division by zero in static_assert condition");
+                        Fail("Division by zero in constant expression");
                     return ConstValue::MakeFloat(x / y);
                 case '%':
                     if (y == 0.0)
-                        Fail("Modulo by zero in static_assert condition");
+                        Fail("Modulo by zero in constant expression");
                     return ConstValue::MakeFloat(std::fmod(x, y));
                 }
                 Fail("Unknown operator");
@@ -461,7 +461,7 @@ namespace CE::Scripting::Impl::Semantics {
                     ConstValue v = ParseUnary();
                     if (v.K == ConstValue::Kind::Int) {
                         if (v.I == std::numeric_limits<int64_t>::min())
-                            Fail("Integer overflow in static_assert condition");
+                            Fail("Integer overflow in constant expression");
                         return ConstValue::MakeInt(-v.I);
                     }
                     if (v.K == ConstValue::Kind::Float)
@@ -488,7 +488,7 @@ namespace CE::Scripting::Impl::Semantics {
                     ++mPos;
                     ConstValue v = ParseOr();
                     if (mPos >= mToks.size() || mToks[mPos].Type != EvalTok::Kind::RParen)
-                        Fail("Expected ')' in static_assert condition");
+                        Fail("Expected ')' in constant expression");
                     ++mPos;
                     return v;
                 }
@@ -513,7 +513,7 @@ namespace CE::Scripting::Impl::Semantics {
                     Fail("'" + t.Text + "' is not a compile-time constant");
                 }
                 default:
-                    Fail("Unexpected '" + t.Text + "' in static_assert condition");
+                    Fail("Unexpected '" + t.Text + "' in constant expression");
                 }
             }
 
@@ -528,7 +528,7 @@ namespace CE::Scripting::Impl::Semantics {
                     char* end = nullptr;
                     unsigned long long v = std::strtoull(text.c_str() + 2, &end, base);
                     if (end == text.c_str() + 2 || *end != '\0')
-                        Fail("Invalid numeric literal '" + text + "' in static_assert condition");
+                        Fail("Invalid numeric literal '" + text + "' in constant expression");
                     if (errno == ERANGE || v > static_cast<unsigned long long>(std::numeric_limits<int64_t>::max()))
                         Fail("Integer literal '" + text + "' is out of range");
                     return ConstValue::MakeInt(static_cast<int64_t>(v));
@@ -545,7 +545,7 @@ namespace CE::Scripting::Impl::Semantics {
                     char* end = nullptr;
                     double v = std::strtod(text.c_str(), &end);
                     if (end == text.c_str() || *end != '\0')
-                        Fail("Invalid numeric literal '" + text + "' in static_assert condition");
+                        Fail("Invalid numeric literal '" + text + "' in constant expression");
                     return ConstValue::MakeFloat(v);
                 }
 
@@ -553,7 +553,7 @@ namespace CE::Scripting::Impl::Semantics {
                 char* end = nullptr;
                 unsigned long long v = std::strtoull(text.c_str(), &end, 10);
                 if (end == text.c_str() || *end != '\0')
-                    Fail("Invalid numeric literal '" + text + "' in static_assert condition");
+                    Fail("Invalid numeric literal '" + text + "' in constant expression");
                 if (errno == ERANGE || v > static_cast<unsigned long long>(std::numeric_limits<int64_t>::max()))
                     Fail("Integer literal '" + text + "' is out of range");
                 return ConstValue::MakeInt(static_cast<int64_t>(v));
@@ -646,6 +646,77 @@ namespace CE::Scripting::Impl::Semantics {
             }
 
             return std::nullopt; // some other type: not a supported constant
+        }
+
+        // Splits "1, f(2, 3), x" on top-level commas.
+        std::vector<std::vector<Lexer::Token>> SplitArguments(const AST::ASTAttribute& attribute) {
+            using TT = Lexer::Token::TokenType;
+            std::vector<std::vector<Lexer::Token>> result;
+            if (attribute.Arguments.empty())
+                return result;
+
+            result.emplace_back();
+            int depth = 0;
+            for (const auto& token : attribute.Arguments) {
+                if (token.Type == TT::OpenParen || token.Type == TT::OpenBracket || token.Type == TT::OpenBrace)
+                    ++depth;
+                if (token.Type == TT::CloseParen || token.Type == TT::CloseBracket || token.Type == TT::CloseBrace)
+                    --depth;
+                if (depth == 0 && token.Type == TT::Comma) {
+                    result.emplace_back();
+                    continue;
+                }
+                result.back().push_back(token);
+            }
+            return result;
+        }
+
+        // Evaluates and type-checks the arguments, then fills in defaults.
+        std::vector<AttributeValue> BindArguments(const ASTAttributeInfo& info, const AST::ASTAttribute& attribute,
+                                                  const ConstResolver& resolver) {
+            const auto arguments = SplitArguments(attribute);
+            auto fail = [&](const std::string& message) {
+                throw Exceptions::SemanticError("Attribute '" + info.Name + "': " + message, attribute.Location);
+            };
+
+            if (arguments.size() > info.Parameters.size()) {
+                fail("expected at most " + std::to_string(info.Parameters.size()) + " argument(s), got " +
+                     std::to_string(arguments.size()));
+            }
+
+            std::vector<AttributeValue> result;
+            for (size_t i = 0; i < info.Parameters.size(); ++i) {
+                const AttributeParameter& parameter = info.Parameters[i];
+                if (i >= arguments.size()) {
+                    if (!parameter.Default)
+                        fail("missing argument '" + parameter.Name + "'");
+                    result.push_back(*parameter.Default);
+                    continue;
+                }
+
+                if (arguments[i].empty())
+                    fail("argument '" + parameter.Name + "' is empty");
+
+                const ConstValue v =
+                    ConstExprEvaluator(NormaliseTokens(arguments[i]), resolver, attribute.Location).Evaluate();
+
+                using T = AttributeValueType;
+                using K = ConstValue::Kind;
+                if (parameter.Type == T::Int && v.K == K::Int)
+                    result.emplace_back(v.I);
+                else if (parameter.Type == T::Float && v.IsNumeric())
+                    result.emplace_back(v.AsDouble());
+                else if (parameter.Type == T::Bool && v.K == K::Bool)
+                    result.emplace_back(v.B);
+                else if (parameter.Type == T::String && v.K == K::String)
+                    result.emplace_back(v.S);
+                else {
+                    static const char* kNames[] = {"int", "float", "bool", "string"};
+                    fail("argument '" + parameter.Name + "' must be " + kNames[static_cast<int>(parameter.Type)] +
+                         ", got " + KindName(v.K));
+                }
+            }
+            return result;
         }
     } // namespace
 
@@ -788,6 +859,10 @@ namespace CE::Scripting::Impl::Semantics {
         }
 
         if (decl.Type == AST::ASTDeclaration::Kind::Raw) {
+            if (!decl.Attributes.empty()) {
+                throw Exceptions::SemanticError("Attributes are not supported on '" + decl.Name + "' declarations",
+                                                decl.Attributes.front().Location);
+            }
             return;
         }
 
@@ -917,7 +992,7 @@ namespace CE::Scripting::Impl::Semantics {
             VisitDeclaration(decl, "", module_hash, module_path);
         }
 
-        CheckAssertions(module, module_path);
+        EvaluateCompileTime(module, module_path, include_in_emission);
 
         if (include_in_emission) {
             mEmissionOrder.push_back(module_path);
@@ -1378,7 +1453,8 @@ namespace CE::Scripting::Impl::Semantics {
         return nullptr;
     }
 
-    void SymanticAnalyser::CheckAssertions(const AST::ASTModule& module, const std::string& module_path) {
+    void SymanticAnalyser::EvaluateCompileTime(const AST::ASTModule& module, const std::string& module_path,
+                                               bool include_in_emission) {
         using TT = Lexer::Token::TokenType;
 
         std::unordered_set<const Symbol*> visiting; // cycle guard: const A = B; const B = A;
@@ -1405,7 +1481,7 @@ namespace CE::Scripting::Impl::Semantics {
 
             if (!global.Type.IsConst)
                 throw Exceptions::SemanticError(
-                    "'" + name + "' is not const, so it can't be used in a static_assert", loc);
+                    "'" + name + "' is not const, so it can't be used in a constant expression", loc);
 
             if (!visiting.insert(sym).second)
                 throw Exceptions::SemanticError("Circular constant dependency involving '" + name + "'", loc);
@@ -1433,7 +1509,7 @@ namespace CE::Scripting::Impl::Semantics {
             if (!coerced)
                 throw Exceptions::SemanticError(
                     "Constant '" + name + "' has type '" + global.Type.Name +
-                        "', which can't be used in a static_assert (only int, float, bool and string are supported)",
+                        "', which can't be used in a constant expression (only int, float, bool and string are supported)",
                     loc);
             return coerced;
         };
@@ -1459,6 +1535,98 @@ namespace CE::Scripting::Impl::Semantics {
                     msg += ": " + assertion.Message;
                 throw Exceptions::SemanticError(msg, loc);
             }
+        }
+
+        // Attribute arguments. Unqualified constants are looked up from the
+        // declaration's namespace outwards.
+        auto apply = [&](const std::vector<AST::ASTAttribute>& attributes, const AttributeRecord& base,
+                         const std::string& scope, const AST::ASTDeclaration& decl, const Symbol* symbol) {
+            for (const auto& attribute : attributes) {
+                const ASTAttributeInfo& info = *mAttributeRegistry.Find(attribute.Name); // already validated
+                const SourceLocation loc = attribute.Location;
+
+                const ConstResolver resolver = [&](const std::string& name) -> std::optional<ConstValue> {
+                    std::string current = scope;
+                    while (!current.empty()) {
+                        if (auto value = resolve_const(module_path, current + "::" + name, loc))
+                            return value;
+                        const size_t pos = current.rfind("::");
+                        current = pos == std::string::npos ? "" : current.substr(0, pos);
+                    }
+                    return resolve_const(module_path, name, loc);
+                };
+
+                AttributeRecord record = base;
+                record.Name = attribute.Name;
+                record.Arguments = BindArguments(info, attribute, resolver);
+
+                if (info.OnUse && symbol) {
+                    mTracked[symbol->InternalName].push_back({record, &info});
+                }
+                if (info.Handler) {
+                    info.Handler(record, decl, symbol);
+                }
+                if (include_in_emission && info.Retention == AttributeRetention::Runtime) {
+                    mRuntimeAttributes.push_back(std::move(record));
+                }
+            }
+        };
+
+        std::function<void(const std::vector<AST::ASTDeclaration>&, const std::string&)> walk;
+        walk = [&](const std::vector<AST::ASTDeclaration>& declarations, const std::string& scope) {
+            for (const auto& decl : declarations) {
+                if (decl.Type == AST::ASTDeclaration::Kind::Raw)
+                    continue;
+
+                AttributeRecord base;
+                base.QualifiedName = scope.empty() ? decl.Name : scope + "::" + decl.Name;
+
+                if (decl.Type == AST::ASTDeclaration::Kind::Namespace) {
+                    base.Target = AttributeTarget::Namespace;
+                    apply(decl.Attributes, base, scope, decl, nullptr);
+                    walk(std::get<std::shared_ptr<AST::ASTNamespace>>(decl.Data)->Declarations, base.QualifiedName);
+                    continue;
+                }
+
+                const Symbol* symbol = FindDeclarationSymbol(base.QualifiedName, module_path, decl);
+                if (symbol)
+                    base.InternalName = symbol->InternalName;
+
+                base.Target = decl.Type == AST::ASTDeclaration::Kind::Function ? AttributeTarget::Function
+                              : decl.Type == AST::ASTDeclaration::Kind::Global ? AttributeTarget::Global
+                                                                               : AttributeTarget::Type;
+                apply(decl.Attributes, base, scope, decl, symbol);
+
+                if (decl.Type == AST::ASTDeclaration::Kind::Type) {
+                    for (const auto& member : std::get<AST::ASTType>(decl.Data).MemberAttributes) {
+                        ValidateAttributes(member.Attributes, AttributeTarget::Member);
+                        base.Target = AttributeTarget::Member;
+                        base.Member = member.Member;
+                        apply(member.Attributes, base, scope, decl, symbol);
+                    }
+                }
+            }
+        };
+
+        walk(module.Declarations, "");
+    }
+
+    void AttributeUse::Warn(const std::string& message) const {
+        Warnings.push_back(Location.File + ":" + std::to_string(Location.Line) + ":" +
+                           std::to_string(Location.Column) + ": warning: " + message);
+    }
+
+    void AttributeUse::Error(const std::string& message) const {
+        throw Exceptions::SemanticError(message, Location);
+    }
+
+    void SymanticAnalyser::NotifyUse(const Symbol& symbol, const SourceLocation& location) const {
+        const auto found = mTracked.find(symbol.InternalName);
+        if (found == mTracked.end())
+            return;
+
+        for (const auto& tracked : found->second) {
+            tracked.Info->OnUse({tracked.Record, location, mWarnings});
         }
     }
 
@@ -1526,16 +1694,6 @@ namespace CE::Scripting::Impl::Semantics {
                     attribute.Location
                 );
             }
-
-            const size_t argument_count = attribute.Arguments.size();
-
-            if (argument_count < info->MinArguments ||
-                argument_count > info->MaxArguments) {
-                throw Exceptions::SemanticError(
-                    "Invalid number of arguments for attribute '" + attribute.Name + "'",
-                    attribute.Location
-                );
-            }
         }
     }
     
@@ -1554,7 +1712,31 @@ namespace CE::Scripting::Impl::Semantics {
             throw std::invalid_argument("Attribute name cannot be empty");
         }
 
-        auto [it, inserted] = mAttributes.emplace(info.Name, std::move(info));
+        if (info.OnUse) {
+            for (const auto target : info.AllowedTargets) {
+                if (target == AttributeTarget::Member || target == AttributeTarget::Namespace) {
+                    throw std::invalid_argument("Attribute '" + info.Name +
+                                                "': OnUse can't track members or namespaces");
+                }
+            }
+        }
+
+        bool optional_seen = false;
+        for (const auto& parameter : info.Parameters) {
+            if (parameter.Default) {
+                optional_seen = true;
+                if (parameter.Default->index() != static_cast<size_t>(parameter.Type)) {
+                    throw std::invalid_argument("Attribute '" + info.Name + "': default of '" + parameter.Name +
+                                                "' has the wrong type");
+                }
+            } else if (optional_seen) {
+                throw std::invalid_argument("Attribute '" + info.Name + "': required parameter '" + parameter.Name +
+                                            "' follows an optional one");
+            }
+        }
+
+        std::string name = info.Name; // copy first: info is moved below
+        auto [it, inserted] = mAttributes.emplace(std::move(name), std::move(info));
 
         if (!inserted) {
             throw std::runtime_error(
