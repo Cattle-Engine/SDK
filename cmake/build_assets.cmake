@@ -42,10 +42,6 @@ set(CE_SHADER_GENERATED_DIR
     "${CMAKE_BINARY_DIR}/generated/shaders"
 )
 
-set(CE_JSON_TO_TDF_SCRIPT
-    "${CMAKE_SOURCE_DIR}/scripts/json_to_tdf.py"
-)
-
 set(CE_PACK_SCRIPT
     "${CMAKE_CURRENT_LIST_DIR}/pack_assets.cmake"
 )
@@ -64,12 +60,6 @@ set(CE_SCRIPT_BYTECODE_EXTENSION
 if(NOT IS_DIRECTORY "${CE_ASSET_SOURCE_DIR}")
     message(FATAL_ERROR
         "Asset directory does not exist: ${CE_ASSET_SOURCE_DIR}"
-    )
-endif()
-
-if(NOT EXISTS "${CE_JSON_TO_TDF_SCRIPT}")
-    message(FATAL_ERROR
-        "JSON-to-TDF script does not exist: ${CE_JSON_TO_TDF_SCRIPT}"
     )
 endif()
 
@@ -103,8 +93,6 @@ if(NOT TARGET tcf)
         "The tcf target does not exist. Add tools/tcf before build_assets.cmake."
     )
 endif()
-
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 if(TARGET ce_scriptc)
     set(CE_SCRIPTC_EXECUTABLE "$<TARGET_FILE:ce_scriptc>")
@@ -254,8 +242,6 @@ add_custom_command(
         "-DCE_ASSET_ARCHIVE=${CE_ASSET_ARCHIVE}"
         "-DCE_SHADER_GENERATED_DIR=${CE_SHADER_GENERATED_DIR}"
         "-DCE_SHADER_SPV_FILES=${CE_SHADER_SPV_FILES}"
-        "-DCE_JSON_TO_TDF_SCRIPT=${CE_JSON_TO_TDF_SCRIPT}"
-        "-DCE_PYTHON_EXECUTABLE=${Python3_EXECUTABLE}"
         "-DCE_TCF_EXECUTABLE=$<TARGET_FILE:tcf>"
         "-DCE_SCRIPTC_EXECUTABLE=$<TARGET_FILE:ce_scriptc>"
         "-DCE_SCRIPT_BASEFILE=${CE_SCRIPT_BASEFILE}"
@@ -269,7 +255,6 @@ add_custom_command(
         ce_scriptc
         ${CE_ASSET_FILES}
         ${CE_SHADER_SPV_FILES}
-        "${CE_JSON_TO_TDF_SCRIPT}"
         "${CE_PACK_SCRIPT}"
         "${CE_ASSET_INPUT_MANIFEST}"
 

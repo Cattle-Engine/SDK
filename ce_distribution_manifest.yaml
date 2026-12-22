@@ -3,7 +3,7 @@ manifest_version: 1
 releases:
   - version: 0.1.0
     platform: linux-x64
-    url: https://github.com/Cattle-Engine/Runtime/releases/download/toolchain-0.1.0/ce_toolchain-0.1.0-linux-x64.tar.gz
+    url: https://github.com/Cattle-Engine/SDK/releases/download/toolchain-0.1.0/ce_toolchain-0.1.0-linux-x64.tar.gz
 
 tools:
   - name: glslc

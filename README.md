@@ -1,41 +1,99 @@
 # Cattle Engine - NO BULLSHIT
 
-It's in a somewhat usable state? 
-Cattle engine (abbreviated to CE), is a general 2D game engine currently using SDL3. 
-It uses AngelScript for the actual game making stuff with a few custom extension (a custom import/export system).
+Cattle engine (abbreviated to CE), is a general-purpose 2D game engine primarly built on SDL3 and Angelscript.\
+It has semi-decent 3D support not the best but it works!
+
+It's in a somewhat usable state. Don't expect perfection, but you can make games with it.
+
+It uses AngelScript for game-logic, with a few custom extensions:
+- A custom import & export system
+- C-Style preprocessor
+- C++ Style attribute system
+- C++ Style static_cast
 
 Documentation can be found [here](documentation/README.md)
+Licences for third party stuff can be found in [/thirdparty_licences/README.md](thirdparty_licences/README.md)
 
-It has experimental 3D support not the best but it works!
+There's an offical discord for Cattle Engine too!
+[Join the Discord server](https://discord.gg/A3WBrByzvm)
 
-Licences for third party stuff can be found in [/thirdparty/README.md](thirdparty/README.md)
+## Features
+### Angelscript
+- First class angelscript support
+- A heap of extensions for it
 
-I have a discord server for CE
-https://discord.gg/A3WBrByzvm
+### 2D Rendering
+- Sprites/textures
+- Animated textures
+- Fonts
+- Texture Filtering and alternate render resolution
+
+### 3D Rendering
+- Model loading
+- Mesh creation
+- Mesh drawing and primitive models
+- Materials (textures, shaders, normals, roughness and metallic maps)
+- HDR Rendering
+- Skyboxes
+- Emission textures
+
+### Audio
+- Sound loading & playback
+- Pause, resume, seeking, stop
+- Audio effects
+- Audio device selection and audio buses
+
+### ACCS
+- Similar to an ECS but less orianted to the traditional ECS structure.
 
 ## Getting started
-As of now there is only a linux build of CE. 
-To install it use the below command to get CE griller.
-```curl -fsSL https://github.com/Cattle-Engine/Runtime/releases/download/toolchain-0.1.0/installer.sh | bash```
-After installation do "ce_griller -h" to see the help command
+As of now there is only a linux build of CE.\
+To install it use the below command to get CE griller.\
+```curl -fsSL https://github.com/Cattle-Engine/Runtime/releases/download/toolchain-0.1.0/installer.sh | bash```\
+After installation do ```ce_griller -h``` to see the help command
 
 ## Building
-Primary workflow:
+CE uses CMake and vcpkg for dependency management.
 
-- Configure: `cmake -S . -B build`
-- Build: `cmake --build build`
+### Set up vcpkg
 
-Manual helper entrypoint:
+Clone vcpkg if you do not already have a copy:
 
-- Full build: `python3 tools/build/build.py`
-- Bootstrap only: `python3 tools/build/build.py bootstrap`
-- Clean generated files for one build dir: `python3 tools/build/build.py clean-generated --build-dir build`
-- Remove a build dir completely: `python3 tools/build/build.py clean --build-dir build`
-- Windows bootstrap without system Python: `powershell -ExecutionPolicy Bypass -File tools/bootstrap/bootstrap.ps1`
+```bash
+git clone https://github.com/microsoft/vcpkg.git
+```
 
-CMake clean helper:
+Bootstrap vcpkg:
 
-- Generated files only: `cmake --build build --target ce_clean_generated`
+**Linux/macOS**
+```bash
+./vcpkg/bootstrap-vcpkg.sh
+export VCPKG_ROOT="$PWD/vcpkg"
+```
+
+**Windows**
+```powershell
+.\vcpkg\bootstrap-vcpkg.bat
+$env:VCPKG_ROOT = (Resolve-Path .\vcpkg).Path
+```
+
+If vcpkg is installed elsewhere, set `VCPKG_ROOT` to that directory instead.
+
+### Configure and build
+
+**Linux/macOS**
+```bash
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+cmake --build build --parallel
+```
+
+**Windows**
+```powershell
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+cmake --build build --parallel
+```
+
+The first configure/build will install the dependencies listed in `vcpkg.json` (best time to make a cuppa tea and wait for it to build).
 
 ## Developer material
 For those of you who'd like to help with development or just mess around with the engine, you're in luck I have provided some stuff to make development a bit more sane.

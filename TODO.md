@@ -1,3 +1,11 @@
+## Building
+
+- [X] CMake build system
+- [X] vcpkg dependency management
+- [ ] Document alternative build helpers and clean workflows
+
+## Development
+
 - [X] Make mouse lock & visbility avalaible in AngelScript
 - [X] Make a small manager for GPUMesh
 - [X] Create file for 3D primtives
