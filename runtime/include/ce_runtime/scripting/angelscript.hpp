@@ -205,6 +205,7 @@ namespace CE::Scripting {
         bool InvokeStateCallback(asIScriptFunction* callback, const std::string& state, const std::string& eventName);
         void ReleaseStateCallbacks();
         static void MessageCallback(const asSMessageInfo* msg, void* param);
+        bool RegisterAttributeCallbacks(const Impl::AttributeIndex& attributes);
         bool Fail(const std::string& message);
 
         asIScriptContext* CreateContext(std::string debugName = "Script") {

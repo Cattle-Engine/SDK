@@ -1,7 +1,7 @@
 # Description
 Minimal immediate-mode UI bindings. Call these only from the optional void imgui()
 script function, which runs after the engine starts an ImGui frame and before it renders.
-You can also use the event that runs every frame "DrawImgui"
+You can also use the event that runs every frame "DrawImGui"
 
 
 # CE::ImGui

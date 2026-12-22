@@ -24,14 +24,14 @@ namespace CE::Core::GameState {
 
         if (mCurrentState != "None") {
             mEventBus.Emit(StateExitEvent{mCurrentState});
-            mEventBus.Emit(mCurrentState, "STATE_EXIT");
+            mEventBus.Emit(mCurrentState, "StateExit");
         }
 
         std::string old = mCurrentState;
         mCurrentState = next;
 
         mEventBus.Emit(StateEnterEvent{mCurrentState});
-        mEventBus.Emit(mCurrentState, "STATE_ENTER");
+        mEventBus.Emit(mCurrentState, "StateEnter");
 
         mEventBus.Emit(StateChangedEvent{old, mCurrentState});
     }

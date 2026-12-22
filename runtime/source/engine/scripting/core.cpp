@@ -21,7 +21,7 @@
 #include <scriptstdstring/scriptstdstring.h>
 
 namespace {
-    static const char* ToString(asEMsgType type) {
+    const char* ToString(asEMsgType type) {
         switch (type) {
         case asMSGTYPE_ERROR:
             return "Error";
@@ -194,6 +194,10 @@ namespace CE::Scripting {
                 return Fail(std::format("Failed to load AngelScript bytecode, code {}", r));
             }
 
+            if (!RegisterAttributeCallbacks(bytecode.Attributes())) {
+                return false;
+            }
+
             main_entrypoint = bytecode.GetEntryPoint("main");
             update_entrypoint = bytecode.GetEntryPoint("update");
             imgui_entrypoint = bytecode.GetEntryPoint("imgui");
@@ -349,5 +353,63 @@ namespace CE::Scripting {
             CE_LOG(LogLevel::Info, "{}", message);
             break;
         }
+    }
+
+    bool Runtime::RegisterAttributeCallbacks(const Impl::AttributeIndex& attributes) {
+        for (const auto& attribute : attributes.All()) {
+            if (attribute.Target != Impl::AttributeTarget::Function) {
+                continue;
+            }
+
+            if (attribute.Name == "StateEvent") {
+                asIScriptFunction* function = mScriptModule->GetFunctionByName(attribute.InternalName.c_str());
+                if (!function) {
+                    CE_CF_LOG(LogLevel::Error, "Failed to get function '{}'", attribute.InternalName);
+                    return false;
+                }
+
+                SubscribeStateEvent(
+                    std::get<std::string>(attribute.Arguments[0]),
+                    std::get<std::string>(attribute.Arguments[1]), 
+                    function
+                );
+
+                continue;
+            }
+
+            // Built-in event: the attribute name is the event identifier.
+            if (attribute.Name == "StateEnter"
+                || attribute.Name == "StateExit"
+                || attribute.Name == "WindowFocusLostFullscreen"
+                || attribute.Name == "WindowFocusLostBorderless"
+                || attribute.Name == "WindowFocusLostWindowed"
+                || attribute.Name == "WindowFocusGainedFullscreen"
+                || attribute.Name == "WindowFocusGainedBorderless"
+                || attribute.Name == "WindowFocusGainedWindowed"
+                || attribute.Name == "Update"
+                || attribute.Name == "Draw3D"
+                || attribute.Name == "Draw2D"
+                || attribute.Name == "DrawImGui"
+                || attribute.Name == "WindowSizeChangeFullscreen"
+                || attribute.Name == "WindowSizeChangeWindowed"
+                || attribute.Name == "WindowModeChangedFullscreen"
+                || attribute.Name == "WindowModeChangedBorderless"
+                || attribute.Name == "WindowModeChangedWindowed"
+                || attribute.Name == "SettingsReload") {
+                asIScriptFunction* function = mScriptModule->GetFunctionByName(attribute.InternalName.c_str());
+                if (!function) {
+                    CE_CF_LOG(LogLevel::Error, "Failed to get function '{}'", attribute.InternalName);
+                    return false;
+                }
+
+                SubscribeStateEvent(
+                    std::get<std::string>(attribute.Arguments[0]),
+                    attribute.Name,
+                    function
+                );
+            }
+        }
+
+        return true;
     }
 } // namespace CE::Scripting

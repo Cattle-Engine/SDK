@@ -224,7 +224,7 @@ namespace CE {
                 mShouldExit = true;
                 return 1;
             }
-            mGameStateManager->Emit("DrawImgui");
+            mGameStateManager->Emit("DrawImGui");
             mRenderer->ImGuiEndFrame(mWindow->GetWindow());
 
             mRenderer->EndFrame(mWindow->GetWindow());

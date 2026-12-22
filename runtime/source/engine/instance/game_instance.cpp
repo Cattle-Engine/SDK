@@ -99,12 +99,12 @@ namespace CE {
 
                 if (window_mode == Common::Window::WindowMode::Fullscreen) {
                     mShouldRender = false;
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_LOST_FULLSCREEN");
+                    mGameStateManager->Emit("WindowFocusLostFullscreen");
                 } else if (window_mode == Common::Window::WindowMode::Borderless) {
                     mShouldRender = false;
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_LOST_BORDERLESS");
+                    mGameStateManager->Emit("WindowFocusLostBorderless");
                 } else {
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_LOST_WINDOWED");
+                    mGameStateManager->Emit("WindowFocusLostWindowed");
                 }
 
                 if (GetGameInfo().pauseUpdateWhenFocusLost) {
@@ -120,11 +120,11 @@ namespace CE {
                 }
                 mShouldRender = true;
                 if (window_mode == Common::Window::WindowMode::Fullscreen) {
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_GAINED_FULLSCREEN");
+                    mGameStateManager->Emit("WindowFocusGainedFullscreen");
                 } else if (window_mode == Common::Window::WindowMode::Borderless) {
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_GAINED_BORDERLESS");
+                    mGameStateManager->Emit("WindowFocusGainedBorderless");
                 } else {
-                    mGameStateManager->Emit("CE_WINDOW_FOCUS_GAINED_WINDOWED");
+                    mGameStateManager->Emit("WindowFocusGainedWindowed");
                 }
                 break;
             }
@@ -158,7 +158,7 @@ namespace CE {
             mAudioManager->SetSFXVolume(settings.sfxVolume);
         }
 
-        mGameStateManager->Emit("CE_SETTINGS_RELOAD");
+        mGameStateManager->Emit("SettingsReload");
     }
 
     void GameInstance::OnInitialise() {

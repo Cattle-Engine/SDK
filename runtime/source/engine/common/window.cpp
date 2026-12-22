@@ -152,8 +152,8 @@ namespace CE::Common {
         }
         
         mGameState.Emit(mode == WindowMode::Fullscreen
-        ? "CE_WINDOW_SIZE_CHANGE_FULLSCREEN"
-        : "CE_WINDOW_SIZE_CHANGE_WINDOWED");
+        ? "WindowSizeChangeFullscreen"
+        : "WindowSizeChangeWindowed");
         
         return true;
     }
@@ -254,15 +254,15 @@ namespace CE::Common {
             
             switch (mode) {
                 case WindowMode::Windowed:
-                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_WINDOWED");
+                    mGameState.Emit("WindowModeChangedWindowed");
                     break;
                     
                 case WindowMode::Fullscreen:
-                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_FULLSCREEN");
+                    mGameState.Emit("WindowModeChangedFullscreen");
                     break;
                     
                 case WindowMode::Borderless:
-                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_BORDERLESS");
+                    mGameState.Emit("WindowModeChangedBorderless");
                     break;
                     
                 default:
@@ -311,7 +311,7 @@ namespace CE::Common {
                         fullscreen_mode.refresh_rate);
 
                     mWindowMode = WindowMode::Fullscreen;
-                    mGameState.Emit("CE_WINDOW_MODE_CHANGED_FULLSCREEN");
+                    mGameState.Emit("WindowModeChangedFullscreen");
                     return true;
                 }
 
@@ -323,7 +323,7 @@ namespace CE::Common {
                 }
 
                 mWindowMode = WindowMode::Borderless;
-                mGameState.Emit("CE_WINDOW_MODE_CHANGED_BORDERLESS");
+                mGameState.Emit("WindowModeChangedBorderless");
                 return false; // the requested mode was not honoured
             }
 
@@ -335,7 +335,7 @@ namespace CE::Common {
                 CE_LOG(LogLevel::Info, "[Window] Borderless fullscreen mode enabled");
 
                 mWindowMode = WindowMode::Borderless;
-                mGameState.Emit("CE_WINDOW_MODE_CHANGED_BORDERLESS");
+                mGameState.Emit("WindowModeChangedBorderless");
                 return true;
             }
 
@@ -358,7 +358,7 @@ namespace CE::Common {
                 CE_LOG(LogLevel::Info, "[Window] Windowed mode enabled");
 
                 mWindowMode = WindowMode::Windowed;
-                mGameState.Emit("CE_WINDOW_MODE_CHANGED_WINDOWED");
+                mGameState.Emit("WindowModeChangedWindowed");
                 return true;
             }
         }

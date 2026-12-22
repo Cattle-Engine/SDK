@@ -77,6 +77,10 @@ List of bindings to do:
 - [X] Add a Game_PackageName requirement to Gameinfo.txt, for use with paths as a stable identifier (like android package names, org.cattle_engine.example)
 - [X] make a tdf to json and vice versa in C++
 - [X] In MouseManager make a way to set the cursor type is, also make it so you can set a custom cursor
+- [X] Create some basic attributes, deprecated and some entry point things
+- [X] Define compile time attributes and runtime attributes.
+- [X] Store attributes in the bytecode (runtime ones)
+- [X] Attribute/s for the game state/event (specifically registering a function and stuff)
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -122,13 +126,7 @@ export int foo_func() {
 ```
 
 - [ ] For the angelscript compiler and attributes
-    - [ ] Create some basic attributes, deprecated and some entry point things
-    - [ ] Define compile time attributes and runtime attributes.
-    - [ ] Store attributes in the bytecode (runtime ones)
-    - [ ] Attribute/s for the game state/event (specifically registering a function and stuff)
     - [ ] Documentation
-
-
 
 - [ ] LSP for the angelscript bits
 - [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation

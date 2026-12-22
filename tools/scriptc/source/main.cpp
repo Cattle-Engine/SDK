@@ -1,4 +1,5 @@
 #include "ce_common/as_compiler.hpp"
+#include "ce_common/as_compiler/attributes.hpp"
 #include "ce_common/as_compiler/preprocessor.hpp"
 #include "ce_common/as_compiler/semantics.hpp"
 
@@ -34,6 +35,8 @@
 #include <vector>
 
 namespace {
+    namespace AST = CE::Scripting::Impl::AST;
+
     namespace FS = std::filesystem;
 
     constexpr std::string_view kVersion = "0.1.0";
@@ -61,6 +64,38 @@ namespace {
         bool ShowVersion = false;
         bool Optimize = true;
     };
+
+    bool IsType(const AST::ASTTypeRef& type, const std::string& name, bool is_const = false, bool is_reference = false) {
+        return type.Name == name
+            && type.IsConst == is_const
+            && type.IsReference == is_reference
+            && !type.IsAuto
+            && !type.IsHandle
+            && type.ArrayDepth == 0
+            && type.TemplateArguments.empty();
+    }
+
+    bool IsStateEventCallback(const AST::ASTFunction& function) {
+        if (function.Parameters.size() != 2) {
+            return false;
+        }
+
+        if (!IsType(function.ReturnType, "void")) {
+            return false;
+        }
+
+        for (const auto& parameter : function.Parameters) {
+            if (!IsType(parameter.Type, "string", true, true)) {
+                return false;
+            }
+
+            if (parameter.Direction != "in") {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     void PrintUsage(std::ostream& stream) {
         stream << "Usage: ce_scriptc [OPTIONS] [FILE]\n"
@@ -291,6 +326,8 @@ namespace {
         using namespace CE::Scripting::Impl;
         using Target = AttributeTarget;
 
+
+
         // [[Deprecated("why")]] warns wherever the symbol is used.
         registry.Register({
             .Name = "Deprecated",
@@ -301,6 +338,82 @@ namespace {
                 use.Warn("'" + use.Attribute.QualifiedName + "' is deprecated" + (why.empty() ? "" : ": " + why));
             },
         });
+
+        registry.Register({
+            .Name = "StateEvent",
+            .AllowedTargets = {Target::Function},
+            .Parameters = {
+                {"State", AttributeValueType::String, std::nullopt},
+                {"Event", AttributeValueType::String, std::nullopt},
+            },
+            .Retention = AttributeRetention::Runtime,
+            .AllowMultiple = true,
+            .Handler = [](
+                const AttributeRecord& attribute,
+                const AST::ASTDeclaration& declaration,
+                const Semantics::Symbol* symbol
+            ) {
+            const auto& function = std::get<AST::ASTFunction>(declaration.Data);
+
+            if (!IsStateEventCallback(function)) {
+                throw Exceptions::SemanticError(
+                    "StateEvent requires a function with signature: "
+                    "void(const string&, const string&)",
+                    declaration.Location
+                );
+            }
+        },});
+        
+        const auto register_builtin_event = [&](const char* name) {
+            registry.Register({
+                .Name = name,
+                .AllowedTargets = {Target::Function},
+                .Parameters = {
+                    {"State", AttributeValueType::String, "*"},
+                },
+                .Retention = AttributeRetention::Runtime,
+                .AllowMultiple = true,
+                .Handler = [name](
+                    const AttributeRecord& attribute,
+                    const AST::ASTDeclaration& declaration,
+                    const Semantics::Symbol* symbol
+                ) {
+                    const auto& function = std::get<AST::ASTFunction>(declaration.Data);
+
+                    if (!IsStateEventCallback(function)) {
+                        throw Exceptions::SemanticError(
+                            std::string(name) + " requires a function with signature: "
+                            "void(const string&, const string&)",
+                            declaration.Location
+                        );
+                    }
+                },
+            });
+        };
+        register_builtin_event("StateEnter");
+        register_builtin_event("StateExit");
+
+        register_builtin_event("WindowFocusLostFullscreen");
+        register_builtin_event("WindowFocusLostBorderless");
+        register_builtin_event("WindowFocusLostWindowed");
+
+        register_builtin_event("WindowFocusGainedFullscreen");
+        register_builtin_event("WindowFocusGainedBorderless");
+        register_builtin_event("WindowFocusGainedWindowed");
+
+        register_builtin_event("Update");
+        register_builtin_event("Draw3D");
+        register_builtin_event("Draw2D");
+        register_builtin_event("DrawImGui");
+
+        register_builtin_event("WindowSizeChangeFullscreen");
+        register_builtin_event("WindowSizeChangeWindowed");
+
+        register_builtin_event("WindowModeChangedFullscreen");
+        register_builtin_event("WindowModeChangedBorderless");
+        register_builtin_event("WindowModeChangedWindowed");
+
+        register_builtin_event("SettingsReload");
     }
 
     void MessageCallback(const asSMessageInfo* message, void*) {
