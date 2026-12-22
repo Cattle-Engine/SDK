@@ -196,7 +196,7 @@ namespace CE::Editor {
     }
 
     Status EditorInstance::LoadProject(fs::path path) {
-        auto *it = std::find(mRecentProjects.begin(), mRecentProjects.end(), path);
+        auto it = std::find(mRecentProjects.begin(), mRecentProjects.end(), path);
 
         if (it != mRecentProjects.end()) {
             std::move_backward(mRecentProjects.begin(), it, it + 1);
@@ -204,7 +204,7 @@ namespace CE::Editor {
             std::move_backward(mRecentProjects.begin(), mRecentProjects.end() - 1, mRecentProjects.end());
         }
 
-        mRecentProjects[0] = path;
+        mRecentProjects[0] = path.string();
 
         // Unmount any previously-loaded project
         if (mProjectMounted) {

@@ -13,7 +13,6 @@
 
 namespace CE {
     namespace {
-
         using Type = TDF::ValueType;
 
         constexpr char kMagic[3] = {'T', 'D', 'F'};
