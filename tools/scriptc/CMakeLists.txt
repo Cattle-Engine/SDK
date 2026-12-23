@@ -55,7 +55,7 @@ endforeach()
 set(CE_DUMMY_GENERATOR
     "${CMAKE_CURRENT_SOURCE_DIR}/../build/dummy_bindings_generator.py")
 set(CE_IDL_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/source/engine/scripting/bindings")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/source/scripting/bindings")
 set(CE_DUMMY_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(CE_DUMMY_HEADER  "${CE_DUMMY_GEN_DIR}/DummyBindings.h")
 set(CE_DUMMY_SOURCE  "${CE_DUMMY_GEN_DIR}/DummyBindings.cpp")

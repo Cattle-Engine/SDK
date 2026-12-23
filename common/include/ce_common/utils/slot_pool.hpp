@@ -19,13 +19,14 @@
 namespace CE::Utils {
     template<typename Tag = void>
     struct SlotHandle {
-        static constexpr uint32_t kInvalidIndex =
-            std::numeric_limits<uint32_t>::max();
+        static constexpr uint32_t kInvalidIndex = std::numeric_limits<uint32_t>::max();
 
         uint32_t index = kInvalidIndex;
         uint32_t generation = 0;
 
-        [[nodiscard]] constexpr bool IsValid() const noexcept {
+        // The AngelScript generic-call wrapper represents const member
+        // functions without noexcept in its function-pointer specializations.
+        [[nodiscard]] constexpr bool IsValid() const {
             return index != kInvalidIndex;
         }
 

@@ -6,154 +6,149 @@ RequiredCppHeaders:
 ASTypes:
   - Name: AnimationInstance
     CppType: CE::Assets::Animations::AnimationInstanceHandle
-    Flags:
-      - Value
-      - POD
-      - AutoGetFlags
-
-    Description: |
-      A handle type for an animation instance.
-      0 Means invalid.
-
+    Flags: [Value, POD, AppClass, AppClassAllInts]
+    Description: A handle to an animation instance.
     Properties:
-      - Type: uint
-        CppMember: id 
-        ASMember: id
+      - {Type: uint, CppMember: index, ASMember: index}
+      - {Type: uint, CppMember: generation, ASMember: generation}
+    Methods:
+      - {Name: IsValid, ReturnType: bool, CppFunction: IsValid, CallingConvention: Generic, IsConst: true}
 
 ASClassFunctions:
   - Name: Load
     ReturnType: bool
-    Signature: const string& in name, const string& in path
-    CppSignature: const std::string&, const std::string&
-    Description: |
-      Loads a animation from the VFS. Returns false if it has failed.
-      For more infomation on the animation format used check (here)[/documentation/animated_texture_format.md]
+    Signature: "const string& in name, const string& in path"
+    CppSignature: "const std::string&, const std::string&"
+    Description: Loads an animation definition from the VFS.
     Class: mAnimationManager
     CppMethod: Load
 
   - Name: Unload
     ReturnType: bool
-    Signature: const string& in name
-    CppSignature: const std::string&
-    Description: |
-      Unloads an animated texture. 
-      If this returns false you probably gave a stale/invalid handle
+    Signature: "const string& in name"
+    CppSignature: "const std::string&"
+    Description: Unloads an animation and invalidates its active instances.
     Class: mAnimationManager
     CppMethod: Unload
+
+  - Name: IsLoaded
+    ReturnType: bool
+    Signature: "const string& in name"
+    CppSignature: "const std::string&"
+    Class: mAnimationManager
+    CppMethod: IsLoaded
 
   - Name: CreateInstance
     ReturnType: AnimationInstance
     CppReturnType: CE::Assets::Animations::AnimationInstanceHandle
-    Signature: const string& in animation_name
-    CppSignature: const std::string&
-    Description: |
-      Creates an animation instance. This is basically a playing animation
+    Signature: "const string& in animation_name"
+    CppSignature: "const std::string&"
     Class: mAnimationManager
     CppMethod: CreateInstance
     CallingConvention: Generic
 
   - Name: DestroyInstance
     ReturnType: bool
-    Signature: const AnimationInstance& in instance
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&
-    Description: |
-      Destroys an animation instance.
-      If this returns false you've probably given a stale/invalid handle
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "const CE::Assets::Animations::AnimationInstanceHandle&"
     Class: mAnimationManager
     CppMethod: DeleteInstance
 
-  - Name: PlayAnimation
+  - Name: IsInstanceValid
+    ReturnType: bool
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Class: mAnimationManager
+    CppMethod: IsValid
+
+  - Name: Play
     ReturnType: void
-    Signature: const AnimationInstance& in animation, int x, int y, bool loop, bool auto_render
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, int, int, bool, bool
-    Description: |
-      Starts an animation.
-      If ```auto_render``` is true this will make the animation play at the end of 2D rendering.
-      If it is false you will have to call "DrawFrame" to draw a frame.
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
     Class: mAnimationManager
     CppMethod: Play
 
-  - Name: PlayAnimation
+  - Name: Pause
     ReturnType: void
-    Signature: const AnimationInstance& in animation, int x, int y, bool loop, float rotation, bool auto_render
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, int, int, bool, float, bool
-    Description: |
-      Starts an animation with rotation.
-      Rotation is in radians.
-      If ```auto_render``` is true this will make the animation play at the end of 2D rendering.
-      If it is false you will have to call "DrawFrame" to draw a frame.
-    Class: mAnimationManager
-    CppMethod: PlayRot
-
-  - Name: SetPlaybackPosition
-    ReturnType: void
-    Signature: const AnimationInstance& in, uint frame
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, uint32_t
-    Description: Seeks to the specified frame on an animation instance
-    Class: mAnimationManager
-    CppMethod: Seek
-
-  - Name: SetPosition
-    ReturnType: void
-    Signature: const AnimationInstance& in, int x, int y, float rotation = 0.0f
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, int, int, float
-    Description: Sets the position of an animation instance. Rotation is in radians
-    Class: mAnimationManager
-    CppMethod: SetPosition
-
-  - Name: SeekFrame
-    ReturnType: void
-    Signature: const AnimationInstance& in, uint frame
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, uint32_t
-    Description: Seeks the current frame of an animation instance
-    Class: mAnimationManager
-    CppMethod: Seek
-
-  - Name: SetDrawMode
-    ReturnType: void
-    Signature: const AnimationInstance& in, bool auto_render
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, bool
-    Description: Sets the draw mode (draw at the end of 2D rendering or you manually draw).
-    Class: mAnimationManager
-    CppMethod: SetDrawMode
-
-  - Name: SetLooping
-    ReturnType: void
-    Signature: const AnimationInstance& in, bool loop
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, bool
-    Description: Sets if an animation should loop
-    Class: mAnimationManager
-    CppMethod: SetLooping
-
-  - Name: SetTint
-    ReturnType: void
-    Signature: const AnimationInstance& in, Colour& in colour
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&, CE::Renderer::Colour&
-    Description: Sets the tint of the animation
-    Class: mAnimationManager
-    CppMethod: SetTint
-  
-  - Name: PauseAnimation
-    ReturnType: void
-    Signature: const AnimationInstance& in
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&
-    Description: Pauses an animation. This saves the playback position.
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
     Class: mAnimationManager
     CppMethod: Pause
 
-  - Name: StopAnimation
+  - Name: Stop
     ReturnType: void
-    Signature: const AnimationInstance& in
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&
-    Description: Stops an animation. This resets the playback position to 0
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
     Class: mAnimationManager
     CppMethod: Stop
 
+  - Name: Restart
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Class: mAnimationManager
+    CppMethod: Restart
+
+  - Name: Seek
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, uint frame"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, uint32_t"
+    Class: mAnimationManager
+    CppMethod: Seek
+
+  - Name: SetLooping
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, bool loop"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, bool"
+    Class: mAnimationManager
+    CppMethod: SetLooping
+
+  - Name: SetPlaybackSpeed
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, float speed"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float"
+    Class: mAnimationManager
+    CppMethod: SetPlaybackSpeed
+
+  - Name: SetPosition
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, float x, float y"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float, float"
+    Class: mAnimationManager
+    CppMethod: SetPosition
+
+  - Name: SetRotation
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, float rotation"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float"
+    Class: mAnimationManager
+    CppMethod: SetRotation
+
+  - Name: SetTransform
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, float x, float y, float rotation"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float, float, float"
+    Class: mAnimationManager
+    CppMethod: SetTransform
+
+  - Name: SetTint
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, const Colour& in tint"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, CE::Renderer::Colour"
+    Class: mAnimationManager
+    CppMethod: SetTint
+
+  - Name: SetAutoRender
+    ReturnType: void
+    Signature: "const AnimationInstance& in instance, bool enabled"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, bool"
+    Class: mAnimationManager
+    CppMethod: SetAutoRender
+
   - Name: DrawFrame
     ReturnType: void
-    Signature: const AnimationInstance& in
-    CppSignature: const CE::Assets::Animations::AnimationInstanceHandle&
-    Description: |
-      This is when for when auto_render is set to false and you want to draw an animation frame.
+    Signature: "const AnimationInstance& in instance"
+    CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: Draws the current frame regardless of auto-render mode.
     Class: mAnimationManager
     CppMethod: DrawFrame

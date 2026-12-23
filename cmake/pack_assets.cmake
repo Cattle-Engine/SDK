@@ -4,8 +4,6 @@ foreach(required_var IN ITEMS
     CE_ASSET_STAGING_DIR
     CE_ASSET_ARCHIVE
     CE_SHADER_GENERATED_DIR
-    CE_JSON_TO_TDF_SCRIPT
-    CE_PYTHON_EXECUTABLE
     CE_TCF_EXECUTABLE
     CE_SCRIPTC_EXECUTABLE
 )
@@ -94,50 +92,6 @@ foreach(shader_spv IN LISTS CE_SHADER_SPV_FILES)
     if(NOT "${copy_result}" STREQUAL "0")
         message(FATAL_ERROR
             "Failed to copy shader: ${shader_spv}"
-        )
-    endif()
-endforeach()
-
-message(STATUS "Converting JSON assets to TDF...")
-
-file(
-    GLOB_RECURSE json_files
-    LIST_DIRECTORIES FALSE
-    "${CE_ASSET_SOURCE_DIR}/*.json"
-)
-
-foreach(json_file IN LISTS json_files)
-    file(
-        RELATIVE_PATH json_relative
-        "${CE_ASSET_SOURCE_DIR}"
-        "${json_file}"
-    )
-
-    get_filename_component(
-        json_relative_dir
-        "${json_relative}"
-        DIRECTORY
-    )
-
-    set(json_output_dir
-        "${CE_ASSET_STAGING_DIR}/${json_relative_dir}"
-    )
-
-    file(MAKE_DIRECTORY "${json_output_dir}")
-
-    execute_process(
-        COMMAND
-            "${CE_PYTHON_EXECUTABLE}"
-            "${CE_JSON_TO_TDF_SCRIPT}"
-            --mode generic
-            --out-dir "${json_output_dir}"
-            "${json_file}"
-        RESULT_VARIABLE tdf_result
-    )
-
-    if(NOT "${tdf_result}" STREQUAL "0")
-        message(FATAL_ERROR
-            "JSON-to-TDF conversion failed for: ${json_file}"
         )
     endif()
 endforeach()
