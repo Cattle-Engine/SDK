@@ -75,7 +75,7 @@ Return type: `bool`
 
 Signature:
 ```angelscript
-uint
+uint32
 ```
 
 No description given
@@ -118,7 +118,7 @@ Return type: `bool`
 
 Signature:
 ```angelscript
-uint
+uint32
 ```
 
 No description given

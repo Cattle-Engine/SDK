@@ -3,14 +3,24 @@
 ## AnimationInstance
 C++ type: `CE::Assets::Animations::AnimationInstanceHandle`
 
-Flags: `Value`, `POD`, `AutoGetFlags`
+Flags: `Value`, `POD`, `AppClass`, `AppClassAllInts`
 
-A handle type for an animation instance.
-0 Means invalid.
+A handle to an animation instance.
 
 ### Properties
-#### id
+#### index
 Type: `uint`
+
+#### generation
+Type: `uint`
+
+### Methods
+#### IsValid
+Return type: `bool`
+
+Const method
+
+No description given
 
 
 ## Functions
@@ -22,8 +32,7 @@ Signature:
 const string& in name, const string& in path
 ```
 
-Loads a animation from the VFS. Returns false if it has failed.
-For more infomation on the animation format used check (here)[/documentation/animated_texture_format.md]
+Loads an animation definition from the VFS.
 
 ### Unload
 Return type: `bool`
@@ -33,8 +42,17 @@ Signature:
 const string& in name
 ```
 
-Unloads an animated texture. 
-If this returns false you probably gave a stale/invalid handle
+Unloads an animation and invalidates its active instances.
+
+### IsLoaded
+Return type: `bool`
+
+Signature:
+```angelscript
+const string& in name
+```
+
+No description given
 
 ### CreateInstance
 Return type: `AnimationInstance`
@@ -44,7 +62,7 @@ Signature:
 const string& in animation_name
 ```
 
-Creates an animation instance. This is basically a playing animation
+No description given
 
 ### DestroyInstance
 Return type: `bool`
@@ -54,120 +72,144 @@ Signature:
 const AnimationInstance& in instance
 ```
 
-Destroys an animation instance.
-If this returns false you've probably given a stale/invalid handle
+No description given
 
-### PlayAnimation
+### IsInstanceValid
+Return type: `bool`
+
+Signature:
+```angelscript
+const AnimationInstance& in instance
+```
+
+No description given
+
+### Play
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in animation, int x, int y, bool loop, bool auto_render
+const AnimationInstance& in instance
 ```
 
-Starts an animation.
-If ```auto_render``` is true this will make the animation play at the end of 2D rendering.
-If it is false you will have to call "DrawFrame" to draw a frame.
+No description given
 
-### PlayAnimation
+### Pause
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in animation, int x, int y, bool loop, float rotation, bool auto_render
+const AnimationInstance& in instance
 ```
 
-Starts an animation with rotation.
-Rotation is in radians.
-If ```auto_render``` is true this will make the animation play at the end of 2D rendering.
-If it is false you will have to call "DrawFrame" to draw a frame.
+No description given
 
-### SetPlaybackPosition
+### Stop
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in, uint frame
+const AnimationInstance& in instance
 ```
 
-Seeks to the specified frame on an animation instance
+No description given
 
-### SetPosition
+### Restart
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in, int x, int y, float rotation = 0.0f
+const AnimationInstance& in instance
 ```
 
-Sets the position of an animation instance. Rotation is in radians
+No description given
 
-### SeekFrame
+### Seek
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in, uint frame
+const AnimationInstance& in instance, uint frame
 ```
 
-Seeks the current frame of an animation instance
-
-### SetDrawMode
-Return type: `void`
-
-Signature:
-```angelscript
-const AnimationInstance& in, bool auto_render
-```
-
-Sets the draw mode (draw at the end of 2D rendering or you manually draw).
+No description given
 
 ### SetLooping
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in, bool loop
+const AnimationInstance& in instance, bool loop
 ```
 
-Sets if an animation should loop
+No description given
+
+### SetPlaybackSpeed
+Return type: `void`
+
+Signature:
+```angelscript
+const AnimationInstance& in instance, float speed
+```
+
+No description given
+
+### SetPosition
+Return type: `void`
+
+Signature:
+```angelscript
+const AnimationInstance& in instance, float x, float y
+```
+
+No description given
+
+### SetRotation
+Return type: `void`
+
+Signature:
+```angelscript
+const AnimationInstance& in instance, float rotation
+```
+
+No description given
+
+### SetTransform
+Return type: `void`
+
+Signature:
+```angelscript
+const AnimationInstance& in instance, float x, float y, float rotation
+```
+
+No description given
 
 ### SetTint
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in, Colour& in colour
+const AnimationInstance& in instance, const Colour& in tint
 ```
 
-Sets the tint of the animation
+No description given
 
-### PauseAnimation
+### SetAutoRender
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in
+const AnimationInstance& in instance, bool enabled
 ```
 
-Pauses an animation. This saves the playback position.
-
-### StopAnimation
-Return type: `void`
-
-Signature:
-```angelscript
-const AnimationInstance& in
-```
-
-Stops an animation. This resets the playback position to 0
+No description given
 
 ### DrawFrame
 Return type: `void`
 
 Signature:
 ```angelscript
-const AnimationInstance& in
+const AnimationInstance& in instance
 ```
 
-This is when for when auto_render is set to false and you want to draw an animation frame.
+Draws the current frame regardless of auto-render mode.
