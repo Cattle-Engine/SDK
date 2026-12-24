@@ -758,6 +758,9 @@ namespace CE::Scripting::Impl::Parser {
             std::vector<AST::ASTAttribute> pending_attributes;
             std::string pending_member;
             bool awaiting_member = false;
+            int angle_depth = 0;         // inside dictionary<K, V>
+            bool in_initializer = false; // after '=' on an attributed member
+            int nesting = 0;             // (), [] and {} inside that initializer
 
             while (brace_depth > 0 &&
                    Current().Type !=
@@ -773,6 +776,21 @@ namespace CE::Scripting::Impl::Parser {
                     continue;
                 }
 
+                if (in_initializer) {
+                    using TT = Lexer::Token::TokenType;
+                    const auto t = Current().Type;
+
+                    if (t == TT::OpenParen || t == TT::OpenBracket || t == TT::OpenBrace) {
+                        ++nesting;
+                    } else if (t == TT::CloseParen || t == TT::CloseBracket || t == TT::CloseBrace) {
+                        --nesting;
+                    } else if (nesting == 0 && t == TT::Comma) {
+                        Error("attributes cannot be applied to a multi-member declaration");
+                    } else if (nesting == 0 && t == TT::Semicolon) {
+                        in_initializer = false;
+                    }
+                }
+
                 if (awaiting_member && brace_depth == 1) {
                     const auto token_type = Current().Type;
                     if (token_type == Lexer::Token::TokenType::OpenParen ||
@@ -786,6 +804,15 @@ namespace CE::Scripting::Impl::Parser {
                         pending_attributes.clear();
                         pending_member.clear();
                         awaiting_member = false;
+                        angle_depth = 0;
+                        nesting = 0;
+                        in_initializer = token_type == Lexer::Token::TokenType::Assignment;
+                    } else if (IsSymbol("<")) {
+                        ++angle_depth;
+                    } else if (IsSymbol(">")) {
+                        --angle_depth;
+                    } else if (token_type == Lexer::Token::TokenType::Comma && angle_depth == 0) {
+                        Error("attributes cannot be applied to a multi-member declaration");
                     } else if (token_type == Lexer::Token::TokenType::Identifier) {
                         pending_member = Current().Value;
                     }

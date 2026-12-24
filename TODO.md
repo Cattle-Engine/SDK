@@ -89,6 +89,7 @@ List of bindings to do:
 - [X] Define compile time attributes and runtime attributes.
 - [X] Store attributes in the bytecode (runtime ones)
 - [X] Attribute/s for the game state/event (specifically registering a function and stuff)
+- [X] Look at AnimatedTexture manager and move it to the new tdf implimentation
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -137,7 +138,6 @@ export int foo_func() {
     - [ ] Documentation
 
 - [ ] LSP for the angelscript bits
-- [ ] Look at AnimatedTexture manager and move it to the new tdf implimentation
 - [ ] Bind CursorManager to angelscript
 - [ ] In ce_griller make it output a "licences" folder with the build
 - [ ] Make ce_griller use a SHA256 hash to verify a toolchain package

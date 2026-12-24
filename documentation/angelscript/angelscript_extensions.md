@@ -7,6 +7,7 @@ CE provides several extensions to its AngelScript-based scripting language. Thes
 - **Module system** - Import and export symbols between script files.
 - **Preprocessor** - Define macros and conditionally include source code.
 - **Compile-time assertions** - Validate constant expressions during semantic analysis using `static_assert`.
+- **Attributes** - Attach metadata to declarations with `[[...]]`, with checks defined by the engine.
 
 ## Planned Extensions
 
@@ -14,201 +15,134 @@ CE provides several extensions to its AngelScript-based scripting language. Thes
 
 # Preprocessor
 
-CE includes a built-in preprocessor that processes script source code before it is passed to the lexer and parser.
+CE includes a built-in C-style preprocessor that processes script source code before it is passed to the lexer and parser. It supports macros and conditional compilation.
 
-The preprocessor supports macros and conditional compilation, allowing scripts to adapt to different configurations without requiring changes to the source code itself.
-
-Preprocessor directives begin with `#` and must appear at the beginning of a line, apart from optional whitespace.
+Directives begin with `#` and must appear at the start of a line, apart from optional whitespace or comments. A line ending in `\` continues onto the next line.
 
 ## Defining Macros
-
-Use `#define` to define a macro:
 
 ```angelscript
 #define MAX_PLAYERS 16
 #define GAME_NAME "My Game"
 #define ENABLE_AUDIO
+
+int players = MAX_PLAYERS; // Becomes: int players = 16;
 ```
 
-When a macro has a replacement value, occurrences of its name in the source code are replaced with that value.
+A macro without a replacement value expands to nothing, and still counts as defined for conditional compilation.
 
-For example:
+A later `#define` of the same name replaces the earlier one. Use `#undef` to remove a macro:
 
 ```angelscript
-#define MAX_HEALTH 100
-
-void Initialise() {
-    int health = MAX_HEALTH;
-}
+#undef MAX_PLAYERS
 ```
 
-After preprocessing, `MAX_HEALTH` is replaced with `100`.
+### Function-Like Macros
 
-A macro without a replacement value can still be used to control conditional compilation:
+A macro can take parameters. The `(` must directly follow the name.
 
 ```angelscript
-#define DEBUG_BUILD
+#define SQUARE(x) ((x) * (x))
+#define OFFSET (10)       // Object-like, because of the space.
+
+int a = SQUARE(1 + 2);    // ((1 + 2) * (1 + 2))
 ```
+
+As in C, an argument is substituted wherever its parameter appears, so `SQUARE(Next())` calls `Next` twice. Calls may span multiple lines.
+
+### Variadic Macros
+
+Use `...` to accept extra arguments, and `__VA_ARGS__` to insert them.
+
+```angelscript
+#define LOG(format, ...) Print(format, ##__VA_ARGS__)
+
+LOG("Ready");              // Print("Ready");
+LOG("Score: {}", score);   // Print("Score: {}", score);
+```
+
+Placing `##` between a comma and `__VA_ARGS__` removes the comma when there are no extra arguments.
+
+### Stringizing and Token Pasting
+
+`#` turns an argument into a string literal. `##` joins two tokens into one.
+
+```angelscript
+#define NAME_OF(x) #x
+#define HANDLER(event) On##event
+
+string s = NAME_OF(health);  // "health"
+void HANDLER(Spawn)() {}     // void OnSpawn() {}
+```
+
+Arguments used directly with `#` or `##` are not macro-expanded first. Use a second macro layer if they need to be.
 
 ### Macro Replacement Rules
 
-Macro replacement follows these rules:
+- Replacement is performed on identifier tokens, not arbitrary substrings. `VALUE` does not affect `VALUE_COUNT`.
+- Macros are not replaced inside string literals (including `"""` heredocs), character literals or comments.
+- Replacements are rescanned for further macros. A macro does not expand again inside its own expansion.
+- A function-like macro name not followed by `(` is left unchanged.
+- `__LINE__` expands to the current line number.
 
-- Macro names must be valid identifiers. They may contain letters, digits, and underscores, but cannot begin with a digit.
-- Replacement is performed on identifier tokens rather than arbitrary substrings.
-- Macros are replaced in ordinary source code, but not inside string literals, character literals, or comments.
-- Both single-line (`//`) and block (`/* ... */`) comments are recognised when performing macro replacement.
-- Replacement values are inserted as written. The preprocessor does not recursively expand macros within replacement values in the same pass.
-- Function-like macros and macro parameters are not supported.
+## Macro Scope
 
-For example:
+A `#define` or `#undef` in a script applies only to that file, from that line onward.
 
-```angelscript
-#define VALUE 10
-
-int a = VALUE;       // Replaced with 10.
-int b = VALUE_COUNT; // Unchanged.
-string s = "VALUE";  // Unchanged.
-```
-
-### Redefining Macros
-
-An existing macro can be redefined using another `#define`. Its replacement value is updated.
-
-```angelscript
-#define MAX_PLAYERS 8
-
-// Override the previous definition.
-#define MAX_PLAYERS 16
-```
-
-The second definition replaces the first.
+Importing a module does **not** import its macros. To share a macro between files, register it from C++ with `AddDefine`.
 
 ## Conditional Compilation
 
-CE supports conditional compilation through `#ifdef`, `#ifndef`, `#elif`, `#else`, and `#endif`.
-
-These directives allow sections of source code to be included or excluded depending on whether a macro has been defined.
-
-### `#ifdef`
-
-Includes a section when the specified macro is defined.
+CE supports `#if`, `#ifdef`, `#ifndef`, `#elif`, `#elifdef`, `#elifndef`, `#else` and `#endif`. Blocks can be nested, and only one branch of each block is active.
 
 ```angelscript
-#define DEBUG_BUILD
-
-#ifdef DEBUG_BUILD
-    void DebugLog(string message) {
-        print(message);
-    }
-#endif
-```
-
-Because `DEBUG_BUILD` is defined, the enclosed code remains active.
-
-### `#ifndef`
-
-Includes a section when the specified macro has not been defined.
-
-```angelscript
-#ifndef RELEASE_BUILD
-    void EnableDebugTools() {
-        // Development-only functionality.
-    }
-#endif
-```
-
-The enclosed code is active only when `RELEASE_BUILD` is not defined.
-
-### `#elif`
-
-Checks whether another macro is defined when no previous branch in the same conditional chain has been selected.
-
-```angelscript
-#ifdef WINDOWS_BUILD
-    // Windows-specific code.
-#elif LINUX_BUILD
-    // Linux-specific code.
+#if defined(DEBUG_BUILD) && MAX_PLAYERS > 8
+    // Large debug sessions.
+#elifdef DEBUG_BUILD
+    // Other debug builds.
 #else
     // Default implementation.
 #endif
 ```
 
-`#elif` accepts a macro name, not a general boolean expression. In the example, `LINUX_BUILD` is checked only if the `WINDOWS_BUILD` branch was not selected.
+### `#if` and `#elif` Expressions
 
-### `#else`
+Expressions are integer-only and support:
 
-Provides a fallback branch when no preceding branch has been selected.
+- Integer literals, simple character literals, `true` and `false`.
+- `defined(NAME)` and `defined NAME`.
+- Arithmetic, comparison, logical, bitwise and shift operators, `?:` and parentheses.
 
-```angelscript
-#ifdef ENABLE_AUDIO
-    // Audio-enabled implementation.
-#else
-    // Audio-disabled implementation.
-#endif
-```
+Macros are expanded before evaluation, and any remaining identifier evaluates to `0`. The `and`, `or` and `not` keywords are not supported here, and neither are floating-point values or strings.
 
-Only one branch in a conditional chain is active.
+`#if` cannot read `const` variables. Use `static_assert` to check those.
 
-### `#endif`
+**Note:** `#elif NAME` tests the value of `NAME`, not whether it exists. For example, an empty macro causes an error. Use `#elifdef NAME` or `#elif defined(NAME)` to test existence.
 
-Closes a conditional compilation block.
+## Diagnostics
 
-Every conditional block must have a matching `#endif`. Nested conditional blocks are supported.
+`#error` stops preprocessing with a message, and `#warning` logs a message and continues.
 
 ```angelscript
-#ifdef DEBUG_BUILD
-    #ifdef ENABLE_AUDIO
-        // Audio debugging code.
-    #endif
+#ifndef MAX_PLAYERS
+    #error MAX_PLAYERS must be defined
 #endif
 ```
-
-### Conditional Compilation Rules
-
-- `#ifdef` checks whether a macro exists, regardless of whether its replacement value is empty.
-- `#ifndef` checks whether a macro does not exist.
-- `#elif` checks whether the specified macro exists and no previous branch has been selected.
-- `#else` activates only when no previous branch has been selected.
-- Nested conditionals are supported.
-- Directives are processed even inside inactive branches so that conditional blocks remain correctly balanced.
-- Malformed directives, unmatched conditional blocks, and unknown directives cause preprocessing to fail.
-
-The current implementation does not support general expressions in conditional directives. For example, conditions such as `#if MAX_PLAYERS > 8` are not supported.
-
-## Configuring Macros from C++
-
-The preprocessor also exposes an API for managing macros externally.
-
-Macros can be added or removed through the `Preprocessor` class, allowing the engine to configure scripts before processing them.
-
-- `AddDefine` adds a macro, returning `false` if the name is invalid or already exists.
-- `RemoveDefine` removes a macro by name, returning `false` if no matching macro exists.
-
-Macros supplied through the API can be used by scripts in the same way as macros defined with `#define`.
-
-Unlike a duplicate `AddDefine` call, a `#define` directive in source code can redefine an existing macro.
-
-This is useful for setting engine-wide configuration flags, build modes, or feature switches.
 
 ## Preprocessing Errors
 
-The preprocessor reports errors when it encounters invalid or unsupported directives.
+Preprocessing fails on, among other things:
 
-Examples include:
+- Malformed directives or `#if` expressions.
+- Unmatched or unterminated conditional blocks.
+- Unknown directives in active code, including `#include` and `#pragma`.
+- Wrong macro argument counts, unterminated macro calls or invalid token pasting.
+- Unterminated block comments or heredoc strings.
+- `#error` in active code.
 
-- Invalid macro names.
-- Invalid `#ifdef` or `#ifndef` arguments.
-- `#elif` without a matching conditional block.
-- `#elif` after `#else`.
-- Duplicate or malformed `#else` directives.
-- Unmatched or malformed `#endif` directives.
-- Unterminated conditional blocks.
-- Unknown preprocessor directives.
+If preprocessing fails, the module does not proceed to the lexer, parser or semantic analysis.
 
-If preprocessing fails, the module cannot proceed to the lexer, parser, or semantic analysis.
-
-The preprocessor also preserves newline positions in its output to help maintain useful line numbers in subsequent diagnostics.
+Comments are replaced with whitespace, and line numbers are preserved for later diagnostics. Column numbers may shift on lines where macros are expanded.
 
 # Compile-Time Assertions
 
@@ -318,3 +252,64 @@ export struct MyType {
 Functions and global variables can also be exported.
 
 Only exported symbols are made available through a module's exports, allowing a module to control which parts of its implementation are accessible to other scripts.
+
+# Attributes
+
+Attributes attach metadata to declarations. The engine can use them to run checks, collect information or warn when something is used.
+
+Every attribute must be registered from C++ before a script can use it. The examples below assume `deprecated`, `range` and `event` have been registered.
+
+## Syntax
+
+Write attributes in double square brackets before a declaration, and before `export` if present.
+
+```angelscript
+[[deprecated("Use SpawnEnemy instead")]]
+export void Spawn() {}
+
+[[event("start"), deprecated]]
+void OnStart() {}
+```
+
+Several attributes can share one list, as above, or use separate lists: `[[a]] [[b]]`. Names can be qualified, such as `[[engine::event("start")]]`.
+
+## Where They Can Be Used
+
+Attributes can be applied to functions, global variables, classes, structs, namespaces and class or struct members. Each attribute declares which of these it allows.
+
+```angelscript
+struct Player {
+    [[range(0, 100)]]
+    int health;
+};
+```
+
+They cannot be applied to `import`, `using`, `static_assert` or other declaration kinds such as enums.
+
+Declare one member per attribute list. In `[[range(0, 100)]] int a, b;`, the attribute applies only to `b`.
+
+## Arguments
+
+Arguments are positional. Parameters with a default value can be omitted from the end, and `[[name]]` is the same as `[[name()]]`.
+
+Each argument is a constant expression, using the same operators as `static_assert`, and can refer to `const` globals:
+
+```angelscript
+const int MAX_HEALTH = 100;
+
+[[range(0, MAX_HEALTH * 2)]]
+int health;
+```
+
+An unqualified constant is looked up in the declaration's namespace first, then in each enclosing namespace.
+
+The supported parameter types are `int`, `float`, `bool` and `string`. An `int` can be passed to a `float` parameter; no other conversions are made.
+
+## Errors
+
+Compilation fails if:
+
+- The attribute is unknown.
+- It is not allowed on that kind of declaration.
+- It is repeated on one declaration and does not allow multiple uses.
+- An argument is missing, empty, of the wrong type or not constant, or there are too many.
