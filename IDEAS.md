@@ -124,3 +124,42 @@ and then for their controller
 Then we have an actor class:
 
 ```
+```
+# Better tool chain managing
+
+```ce_sdk```, it is installed indepdently of any particular toolchain. It is responsible for managing SDK installations.
+Resposiblities:
+- Download SDK/toolchain releases.
+- Install and extract toolchain packages.
+- Update and uninstall toolchains.
+- List installed toolchains and available versions.
+- Manage the active/default toolchain.
+- Manage SDK environment variables and PATH integration.
+- Verify installations and resolve installed toolchain locations.
+
+Toolchain package structure idea
+```
+CattleEngine-Toolchain-1.2.0/
+├── bin/
+│   ├── ce_griller
+│   ├── ce_shaderc
+│   ├── ce_runtime.so
+│   └── ce_scriptc
+├── templates/
+├── resources/
+└── toolchain.yaml
+```
+
+```ce_griller``` is now responsible for project operations and building. It is included with an SDK package
+Responsibilities:
+- Create projects from templates.
+- Load and validate project manifests.
+- Resolve the appropriate installed toolchain.
+- Stage assets and shaders.
+- Compile shaders and scripts.
+- Pack project data.
+- Copy runtime files.
+- Execute the configured build pipeline.
+
+```ce_builder```
+A small launcher executable that determines the toolchain requested by ce_project.yaml, locate the toolchains ```ce_griller``` and then run that against the requested ce_project.yaml
