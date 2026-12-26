@@ -60,4 +60,44 @@ namespace CLI {
         mOptions.back().choices = std::move(values);
         return *this;
     }
+
+    Command& Command::Argument(
+        const std::string& name,
+        const std::string& description
+    ) {
+        mArguments.push_back({
+            .name = name,
+            .description = description,
+            .required = true
+        });
+
+        return *this;
+    }
+
+    Command& Command::OptionalArgument(
+        const std::string& name,
+        const std::string& description
+    ) {
+        mArguments.push_back({
+            .name = name,
+            .description = description,
+            .required = false
+        });
+
+        return *this;
+    }
+
+    Command& Command::VariadicArgument(
+        const std::string& name,
+        const std::string& description
+    ) {
+        mArguments.push_back({
+            .name = name,
+            .description = description,
+            .required = false,
+            .variadic = true
+        });
+
+        return *this;
+    }
 }

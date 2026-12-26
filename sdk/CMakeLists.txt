@@ -22,11 +22,11 @@ file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS
 )
 
 add_executable(ce_sdk
-    ${CMAKE_CURRENT_SOURCE_DIR}/soure/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/main.cpp
     ${PLATFORM_SOURCES}
 )
 
-target_include_directories(ce_griller PRIVATE
+target_include_directories(ce_sdk PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
@@ -41,5 +41,5 @@ target_link_libraries(ce_sdk PRIVATE
 # distro's static curl. Harmless to add on other platforms via the guard.
 if(UNIX AND NOT APPLE)
     find_package(Threads REQUIRED)
-    target_link_libraries(ce_griller PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+    target_link_libraries(ce_sdk PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 endif()

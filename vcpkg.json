@@ -88,7 +88,7 @@
     },
     {
       "name": "sdl3",
-      "version": "3.4.22"
+      "version": "3.4.20"
     }
   ], 
   "builtin-baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323"

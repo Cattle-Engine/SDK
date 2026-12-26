@@ -8,7 +8,6 @@
 
 namespace CLI {
     namespace {
-        // Bad input from the user (exit code 2), as opposed to a failing command (1).
         struct UsageError : std::runtime_error {
             using std::runtime_error::runtime_error;
         };
@@ -42,14 +41,16 @@ namespace CLI {
 
         int code = 0;
         try {
-            // Pull out the global output switches first, wherever they are,
-            // so that parse errors are reported in the requested format too.
             std::vector<std::string> args;
             bool literal = false;
 
             for (int i = 1; i < argc; ++i) {
                 const std::string arg = argv[i];
-                if (arg == "--") literal = true;
+                if (arg == "--") {
+                    literal = true;
+                    args.push_back(arg);
+                    continue;
+                }
 
                 if (!literal && arg == "--json") {
                     mOutput.SetFormat(Format::Json);
@@ -77,30 +78,45 @@ namespace CLI {
     }
 
     int Application::Dispatch(const std::vector<std::string>& args) {
-        auto isHelp = [](const std::string& a) { return a == "--help" || a == "-h"; };
+        auto is_help = [](const std::string& a) {
+            return a == "--help" || a == "-h";
+        };
 
-        if (args.empty() || isHelp(args[0])) {
+        if (args.empty() || is_help(args[0])) {
             mOutput.Set("help", Help());
             return 0;
         }
 
-        const auto command = std::find_if(mCommands.begin(), mCommands.end(),
-            [&](const CLI::Command& c) { return c.mName == args[0]; });
+        const auto command = std::find_if(
+            mCommands.begin(),
+            mCommands.end(),
+            [&](const CLI::Command& c) {
+                return c.mName == args[0];
+            }
+        );
+
         if (command == mCommands.end()) {
             throw UsageError("Unknown command: " + args[0] + " (try --help)");
         }
 
         const auto& options = command->mOptions;
-        auto findLong = [&](const std::string& name) -> const CLI::Option* {
-            for (const auto& o : options) if (o.name == name) return &o;
+
+        auto find_long = [&](const std::string& name) -> const CLI::Option* {
+            for (const auto& o : options) {
+                if (o.name == name) return &o;
+            }
             return nullptr;
         };
-        auto findShort = [&](char name) -> const CLI::Option* {
-            for (const auto& o : options) if (name != '\0' && o.short_name == name) return &o;
+
+        auto find_short = [&](char name) -> const CLI::Option* {
+            for (const auto& o : options) {
+                if (name != '\0' && o.short_name == name) return &o;
+            }
             return nullptr;
         };
 
         Arguments arguments;
+        std::vector<std::string> positional_values;
 
         auto store = [&](const CLI::Option& o, const std::string& value) {
             if (!o.choices.empty()
@@ -110,59 +126,114 @@ namespace CLI {
             arguments.Set(o.name, value);
         };
 
-        // The token after an option is its value unless it looks like another option.
-        // A leading single dash is allowed, for negative numbers.
         auto next = [&](std::size_t& i, const CLI::Option& o) -> const std::string& {
-            if (i + 1 >= args.size() || args[i + 1].starts_with("--")
-                || (args[i + 1].size() == 2 && args[i + 1][0] == '-' && findShort(args[i + 1][1]))) {
+            if (i + 1 >= args.size()
+                || args[i + 1].starts_with("--")
+                || (args[i + 1].size() == 2
+                    && args[i + 1][0] == '-'
+                    && find_short(args[i + 1][1]))) {
                 throw UsageError("--" + o.name + " needs a value");
             }
             return args[++i];
         };
+        bool positional_only = false;
 
         for (std::size_t i = 1; i < args.size(); ++i) {
             const std::string& arg = args[i];
 
-            if (isHelp(arg)) {
+            if (!positional_only && arg == "--") {
+                positional_only = true;
+                continue;
+            }
+
+            if (!positional_only && is_help(arg)) {
                 mOutput.Set("help", Help(*command));
                 return 0;
             }
 
-            if (arg.size() > 2 && arg.starts_with("--")) {
-                // --name, --name value, --name=value
+            if (!positional_only && arg.size() > 2 && arg.starts_with("--")) {
                 const auto equals = arg.find('=');
-                const std::string name = arg.substr(2, equals == std::string::npos ? equals : equals - 2);
 
-                const CLI::Option* o = findLong(name);
-                if (!o) throw UsageError("Unknown option: --" + name);
+                const std::string name = arg.substr(
+                    2,
+                    equals == std::string::npos ? equals : equals - 2
+                );
+
+                const CLI::Option* o = find_long(name);
+
+                if (!o) {
+                    throw UsageError("Unknown option: --" + name);
+                }
 
                 if (equals != std::string::npos) {
                     store(*o, arg.substr(equals + 1));
                 } else {
                     store(*o, o->takes_value ? next(i, *o) : "true");
                 }
-            } else if (arg.size() > 1 && arg[0] == '-' && arg != "--") {
-                // -v, -abc, -n value, -nvalue
+            } else if (!positional_only && arg.size() > 1 && arg[0] == '-') {
                 for (std::size_t j = 1; j < arg.size(); ++j) {
-                    const CLI::Option* o = findShort(arg[j]);
-                    if (!o) throw UsageError(std::string("Unknown option: -") + arg[j]);
+                    const CLI::Option* o = find_short(arg[j]);
+
+                    if (!o) {
+                        throw UsageError(std::string("Unknown option: -") + arg[j]);
+                    }
 
                     if (!o->takes_value) {
                         store(*o, "true");
                         continue;
                     }
-                    store(*o, j + 1 < arg.size() ? arg.substr(j + 1) : next(i, *o));
+
+                    store(*o, j + 1 < arg.size()
+                        ? arg.substr(j + 1)
+                        : next(i, *o));
+
                     break;
                 }
             } else {
-                throw UsageError("Unexpected argument: " + arg);
+                positional_values.push_back(arg);
             }
         }
 
+        // Validate and store positional arguments.
+        std::size_t positional_index = 0;
+
+        for (const auto& argument : command->mArguments) {
+            if (argument.variadic) {
+                std::vector<std::string> values;
+
+                while (positional_index < positional_values.size()) {
+                    values.push_back(positional_values[positional_index++]);
+                }
+
+                arguments.Set(argument.name, values);
+                continue;
+            }
+
+            if (positional_index < positional_values.size()) {
+                arguments.Set(argument.name, positional_values[positional_index++]);
+                continue;
+            }
+
+            if (argument.default_value) {
+                arguments.Set(argument.name, *argument.default_value);
+            } else if (argument.required) {
+                throw UsageError("Missing required argument: " + argument.name);
+            }
+        }
+
+        if (positional_index < positional_values.size()) {
+            throw UsageError("Too many positional arguments");
+        }
+
+        // Validate and store option defaults.
         for (const auto& o : options) {
             if (arguments.Contains(o.name)) continue;
-            if (o.default_value) store(o, *o.default_value);
-            else if (o.required) throw UsageError("Missing required option: --" + o.name);
+
+            if (o.default_value) {
+                store(o, *o.default_value);
+            } else if (o.required) {
+                throw UsageError("Missing required option: --" + o.name);
+            }
         }
 
         return command->mCallback(arguments);
@@ -170,31 +241,81 @@ namespace CLI {
 
     std::string Application::Help() const {
         std::ostringstream help;
-        help << mName << " - " << mDescription << "\n\nUsage: " << mName
+
+        help << mName << " - " << mDescription
+             << "\n\nUsage: " << mName
              << " <command> [options]\n\nCommands:";
 
         for (const auto& c : mCommands) {
             help << "\n  " << c.mName << "  " << c.mDescription;
         }
 
-        help << "\n\nGlobal options:\n  -h, --help\n  --json\n  --output <text|json>";
+        help << "\n\nGlobal options:\n"
+             << "  -h, --help\n"
+             << "  --json\n"
+             << "  --output <text|json>";
+
         return help.str();
     }
 
     std::string Application::Help(const CLI::Command& command) const {
         std::ostringstream help;
-        help << "Usage: " << mName << ' ' << command.mName << " [options]\n\n"
-             << command.mDescription << "\n\nOptions:";
+
+        help << "Usage: " << mName << ' ' << command.mName;
+
+        for (const auto& argument : command.mArguments) {
+            help << ' ';
+
+            if (!argument.required) help << '[';
+
+            help << argument.name;
+
+            if (argument.variadic) help << "...";
+
+            if (!argument.required) help << ']';
+        }
+
+        help << " [options]\n\n"
+             << command.mDescription << "\n\n";
+
+        if (!command.mArguments.empty()) {
+            help << "Arguments:";
+
+            for (const auto& argument : command.mArguments) {
+                help << "\n  " << argument.name
+                     << "  " << argument.description;
+
+                if (argument.required) help << " (required)";
+                if (argument.variadic) help << " (multiple values)";
+
+                if (argument.default_value) {
+                    help << " [default: " << *argument.default_value << ']';
+                }
+            }
+
+            help << "\n\n";
+        }
+
+        help << "Options:";
 
         for (const auto& o : command.mOptions) {
             help << "\n  ";
-            if (o.short_name != '\0') help << '-' << o.short_name << ", ";
-            help << "--" << o.name << (o.takes_value ? " <value>" : "") << "  " << o.description;
+
+            if (o.short_name != '\0') {
+                help << '-' << o.short_name << ", ";
+            }
+
+            help << "--" << o.name
+                 << (o.takes_value ? " <value>" : "")
+                 << "  " << o.description;
+
             if (o.required && !o.default_value) help << " (required)";
             if (o.default_value) help << " [default: " << *o.default_value << ']';
+
             for (std::size_t i = 0; i < o.choices.size(); ++i) {
                 help << (i ? "|" : " {") << o.choices[i];
             }
+
             if (!o.choices.empty()) help << '}';
         }
 

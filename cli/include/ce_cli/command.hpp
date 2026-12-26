@@ -6,6 +6,7 @@
 
 #include "ce_cli/arguments.hpp"
 #include "ce_cli/option.hpp"
+#include "ce_cli/positional_argument.hpp"
 
 namespace CLI {
     class Application;
@@ -38,7 +39,21 @@ namespace CLI {
                 char shortName = '\0'
             );
 
-            // These two apply to the option added just before them.
+            Command& Argument(
+                const std::string& name,
+                const std::string& description
+            );
+
+            Command& OptionalArgument(
+                const std::string& name,
+                const std::string& description
+            );
+
+            Command& VariadicArgument(
+                const std::string& name,
+                const std::string& description
+            );
+
             Command& Default(std::string value);
             Command& Choices(std::vector<std::string> values);
 
@@ -52,5 +67,6 @@ namespace CLI {
 
             CommandCallback mCallback;
             std::vector<CLI::Option> mOptions;
+            std::vector<CLI::PositionalArgument> mArguments;
     };
 }
