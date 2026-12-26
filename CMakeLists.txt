@@ -32,6 +32,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 enable_testing()
 
+add_subdirectory(cli)
 add_subdirectory(common)
 add_subdirectory(tools/tcf)
 add_subdirectory(tools/shaderc)

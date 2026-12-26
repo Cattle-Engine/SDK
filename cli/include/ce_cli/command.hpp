@@ -1,0 +1,56 @@
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "ce_cli/arguments.hpp"
+#include "ce_cli/option.hpp"
+
+namespace CLI {
+    class Application;
+
+    using CommandCallback = std::function<int(const Arguments&)>;
+
+    class Command {
+        public:
+            Command(
+                const std::string& name,
+                const std::string& description,
+                CommandCallback callback
+            );
+
+            Command& RequiredOption(
+                const std::string& name,
+                const std::string& description,
+                char shortName = '\0'
+            );
+
+            Command& Option(
+                const std::string& name,
+                const std::string& description,
+                char shortName = '\0'
+            );
+
+            Command& Flag(
+                const std::string& name,
+                const std::string& description,
+                char shortName = '\0'
+            );
+
+            // These two apply to the option added just before them.
+            Command& Default(std::string value);
+            Command& Choices(std::vector<std::string> values);
+
+        private:
+            friend class Application;
+
+            Command& Add(CLI::Option option);
+
+            std::string mName;
+            std::string mDescription;
+
+            CommandCallback mCallback;
+            std::vector<CLI::Option> mOptions;
+    };
+}

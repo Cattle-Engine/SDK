@@ -18,7 +18,7 @@ FetchContent_Declare(
 FetchContent_GetProperties(ImGuiColorTextEdit)
 
 if(NOT imguicolortextedit_POPULATED)
-    FetchContent_Populate(ImGuiColorTextEdit)
+    FetchContent_MakeAvailable(ImGuiColorTextEdit)
 endif()
 
 file(GLOB_RECURSE CE_EDITOR_SOURCES CONFIGURE_DEPENDS

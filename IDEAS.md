@@ -160,6 +160,3 @@ Responsibilities:
 - Pack project data.
 - Copy runtime files.
 - Execute the configured build pipeline.
-
-```ce_builder```
-A small launcher executable that determines the toolchain requested by ce_project.yaml, locate the toolchains ```ce_griller``` and then run that against the requested ce_project.yaml
