@@ -6,17 +6,15 @@ This is a relatively small application for:
 
 ## Using it
 
-Commands are shown as `ce-sdk`; use the name of your built executable.
-
 | Command | What it does |
 | --- | --- |
-| `ce-sdk list` | Shows installed toolchains |
-| `ce-sdk list --available` | Shows toolchains you can download |
-| `ce-sdk install <version>` | Downloads and installs a toolchain |
-| `ce-sdk install latest` | Installs the newest version |
-| `ce-sdk uninstall <version>` | Removes a toolchain, including its PATH entry |
-| `ce-sdk path-add <version>` | Puts an installed toolchain on your PATH |
-| `ce-sdk path-remove <version>` | Takes it off your PATH |
+| `ce_sdk list` | Shows installed toolchains |
+| `ce_sdk list --available` | Shows toolchains you can download |
+| `ce_sdk install <version>` | Downloads and installs a toolchain |
+| `ce_sdk install latest` | Installs the newest version |
+| `ce_sdk uninstall <version>` | Removes a toolchain, including its PATH entry |
+| `ce_sdk path-add <version>` | Puts an installed toolchain on your PATH |
+| `ce_sdk path-remove <version>` | Takes it off your PATH |
 
 `install`, `uninstall` and the `path-` commands use your computer's platform unless you pass `--platform <name>`. `list --available` and `install` also accept `--manifest_url <url>`.
 
