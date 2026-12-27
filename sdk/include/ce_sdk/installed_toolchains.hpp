@@ -24,6 +24,12 @@ namespace CESDK {
         std::string& error,
         std::filesystem::path manifest_path
     );
+
+    bool SaveInstalledToolchains(
+        const std::vector<InstalledToolchain>& toolchains,
+        std::string& error,
+        const std::filesystem::path& manifest_path
+    );
 }
 
 namespace YAML {

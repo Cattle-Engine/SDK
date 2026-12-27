@@ -15,5 +15,6 @@ namespace CLI {
 
         std::optional<std::string> default_value;
         std::vector<std::string> choices;
+        std::optional<std::string> implicit_value;
     };
 }

@@ -168,7 +168,19 @@ namespace CLI {
                 if (equals != std::string::npos) {
                     store(*o, arg.substr(equals + 1));
                 } else {
-                    store(*o, o->takes_value ? next(i, *o) : "true");
+                    if (!o->takes_value) {
+                        store(*o, "true");
+                    } else if (o->implicit_value) {
+                        const bool has_value = i + 1 < args.size()
+                            && !args[i + 1].starts_with("--")
+                            && !(args[i + 1].size() == 2
+                                && args[i + 1][0] == '-'
+                                && find_short(args[i + 1][1]));
+
+                        store(*o, has_value ? args[++i] : *o->implicit_value);
+                    } else {
+                        store(*o, next(i, *o));
+                    }
                 }
             } else if (!positional_only && arg.size() > 1 && arg[0] == '-') {
                 for (std::size_t j = 1; j < arg.size(); ++j) {

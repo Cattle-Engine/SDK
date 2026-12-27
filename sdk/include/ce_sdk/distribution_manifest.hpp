@@ -13,6 +13,7 @@ namespace CESDK {
         std::string version;
         std::string platform;
         std::string url;
+        std::string sha256;
     };
 
     struct DistributionManifest {
@@ -27,30 +28,34 @@ namespace YAML {
     template <>
     struct convert<CESDK::Toolchain> {
         static bool decode(const Node& node, CESDK::Toolchain& rhs) {
-            if (!node.IsMap() || node.size() != 3) {
+            if (!node.IsMap() || node.size() != 4) {
                 return false;
             }
 
             const Node version = node["version"];
             const Node platform = node["platform"];
             const Node url = node["url"];
+            const Node sha256 = node["sha256"];
 
-            if (!version || !platform || !url) {
+            if (!version || !platform || !url || !sha256) {
                 return false;
             }
 
-            if (!version.IsScalar() || !platform.IsScalar() || !url.IsScalar()) {
+            if (!version.IsScalar() || !platform.IsScalar() || !url.IsScalar() || !sha256.IsScalar()) {
                 return false;
             }
 
             rhs.version = version.as<std::string>();
             rhs.platform = platform.as<std::string>();
             rhs.url = url.as<std::string>();
+            rhs.sha256 = sha256.as<std::string>();
 
             return !rhs.version.empty()
                 && !rhs.platform.empty()
                 && !rhs.url.empty()
-                && rhs.url.starts_with("https://");
+                && rhs.url.starts_with("https://")
+                && rhs.sha256.size() == 64
+                && rhs.sha256.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos;
         }
     };
 

@@ -8,6 +8,7 @@ project(ce_sdk LANGUAGES CXX)
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(LibArchive REQUIRED)
 find_package(CURL REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 if (WIN32)
     set(PLATFORM_DIR windows)
@@ -43,6 +44,7 @@ target_link_libraries(ce_sdk PRIVATE
     LibArchive::LibArchive
     CURL::libcurl
     ce_cli
+    OpenSSL::Crypto
 )
 
 # curl on Linux usually needs threads; sometimes also dl/rt depending on the

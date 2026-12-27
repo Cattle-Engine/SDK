@@ -100,4 +100,13 @@ namespace CLI {
 
         return *this;
     }
+
+    Command& Command::ImplicitValue(std::string value) {
+        if (mOptions.empty() || !mOptions.back().takes_value) {
+            throw std::logic_error("ImplicitValue() must follow an option that takes a value");
+        }
+
+        mOptions.back().implicit_value = std::move(value);
+        return *this;
+    }
 }

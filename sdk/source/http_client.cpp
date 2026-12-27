@@ -9,6 +9,28 @@
 
 namespace CESDK {
     namespace {
+        struct ProgressContext {
+            CURL* curl;
+            const HttpClient::Progress* report;
+        };
+
+        int ProgressCallback(void* userdata, curl_off_t total, curl_off_t now, curl_off_t, curl_off_t) {
+            const auto* context = static_cast<ProgressContext*>(userdata);
+            long status = 0;
+            curl_easy_getinfo(context->curl, CURLINFO_RESPONSE_CODE, &status);
+
+            // Skip redirect and error bodies.
+            if (status == 200 && now > 0) {
+                try {
+                    (*context->report)(now, total);
+                } catch (...) {
+                    return 1; // Exceptions must not cross into libcurl.
+                }
+            }
+
+            return 0;
+        }
+
         class CurlGlobal {
         public:
             CurlGlobal() {
@@ -169,6 +191,43 @@ namespace CESDK {
         return Request("DELETE", url);
     }
 
+    std::optional<HttpClient::Response> HttpClient::Download(
+        const std::string& url,
+        const std::filesystem::path& destination,
+        const Progress& progress
+    ) {
+        std::ofstream file(destination, std::ios::binary | std::ios::trunc);
+
+        if (!file) {
+            mLastError = "Failed to open download file.";
+            return std::nullopt;
+        }
+
+        auto response = Request("GET", url, "", &file, progress ? &progress : nullptr);
+        file.close();
+
+        if (response && !file) {
+            mLastError = "Failed to write download file.";
+            return std::nullopt;
+        }
+
+        return response;
+    }
+
+    size_t HttpClient::FileCallback(
+        char* data,
+        size_t size,
+        size_t count,
+        void* userdata
+    ) {
+        const size_t bytes = size * count;
+        auto* file = static_cast<std::ofstream*>(userdata);
+
+        file->write(data, static_cast<std::streamsize>(bytes));
+
+        return *file ? bytes : 0;
+    }
+
     const std::string& HttpClient::LastError() const {
         return mLastError;
     }
@@ -214,7 +273,9 @@ namespace CESDK {
     std::optional<HttpClient::Response> HttpClient::Request(
         const std::string& method,
         const std::string& url,
-        const std::string& body
+        const std::string& body,
+        std::ofstream* sink,
+        const Progress* progress
     ) {
         mLastError.clear();
 
@@ -284,6 +345,26 @@ namespace CESDK {
                 curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.data());
                 curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(body.size()));
             }
+        }
+
+        if (sink != nullptr) {
+            curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, FileCallback);
+            curl_easy_setopt(curl, CURLOPT_WRITEDATA, sink);
+
+            curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, 0L);
+            curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1024L);
+            curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
+
+            curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https");
+            curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+        }
+
+        ProgressContext context{curl, progress};
+
+        if (progress != nullptr) {
+            curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+            curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, ProgressCallback);
+            curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &context);
         }
 
         result = curl_easy_perform(curl);

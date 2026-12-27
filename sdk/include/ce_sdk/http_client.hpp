@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -17,6 +21,9 @@ namespace CESDK {
 
             bool Success() const;
         };
+
+        // total is 0 when the server does not send a size.
+        using Progress = std::function<void(std::int64_t received, std::int64_t total)>;
 
         explicit HttpClient(long timeout = 10000);
         ~HttpClient();
@@ -41,6 +48,14 @@ namespace CESDK {
         std::optional<Response> Put(const std::string& url, const std::string& body);
         std::optional<Response> Delete(const std::string& url);
 
+        // Streams the response to a file. HTTPS only; aborts on a stalled
+        // transfer instead of applying the total timeout.
+        std::optional<Response> Download(
+            const std::string& url,
+            const std::filesystem::path& destination,
+            const Progress& progress = {}
+        );
+
         const std::string& LastError() const;
 
     private:
@@ -59,7 +74,16 @@ namespace CESDK {
         std::optional<Response> Request(
             const std::string& method,
             const std::string& url,
-            const std::string& body = ""
+            const std::string& body = "",
+            std::ofstream* sink = nullptr,
+            const Progress* progress = nullptr
+        );
+
+        static size_t FileCallback(
+            char* data,
+            size_t size,
+            size_t count,
+            void* userdata
         );
 
         static size_t WriteCallback(

@@ -1,4 +1,5 @@
 #include <filesystem>
+#include <fstream>
 
 #include "ce_sdk/installed_toolchains.hpp"
 
@@ -22,7 +23,14 @@ namespace CESDK {
         }
 
         try {
-            YAML::Node node = YAML::LoadFile(manifest_path.string());
+            std::ifstream input(manifest_path);
+
+            if (!input) {
+                error = "Failed to open installed toolchains manifest";
+                return false;
+            }
+
+            YAML::Node node = YAML::Load(input);
             InstallationManifest manifest = node.as<InstallationManifest>();
 
             if (manifest.manifest_version != 1) {
@@ -37,5 +45,50 @@ namespace CESDK {
             error = "Failed to load installed toolchains: " + std::string(e.what());
             return false;
         }
+    }
+
+    bool SaveInstalledToolchains(
+        const std::vector<InstalledToolchain>& toolchains,
+        std::string& error,
+        const std::filesystem::path& manifest_path
+    ) {
+        YAML::Node list(YAML::NodeType::Sequence);
+
+        for (const auto& item : toolchains) {
+            YAML::Node node;
+            node["version"] = item.version;
+            node["platform"] = item.platform;
+            node["install_path"] = item.install_path;
+            list.push_back(node);
+        }
+
+        YAML::Node root;
+        root["manifest_version"] = 1;
+        root["toolchains"] = list;
+
+        // Write a temporary file and rename it, so a crash cannot truncate the registry.
+        std::filesystem::path temporary = manifest_path;
+        temporary += ".tmp";
+
+        std::error_code ec;
+        std::ofstream file(temporary, std::ios::trunc);
+        file << YAML::Dump(root) << '\n';
+        file.close();
+
+        if (!file) {
+            error = "Failed to write installed toolchains manifest";
+            std::filesystem::remove(temporary, ec);
+            return false;
+        }
+
+        std::filesystem::rename(temporary, manifest_path, ec);
+
+        if (ec) {
+            error = "Failed to replace installed toolchains manifest: " + ec.message();
+            std::filesystem::remove(temporary, ec);
+            return false;
+        }
+
+        return true;
     }
 }

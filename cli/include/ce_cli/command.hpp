@@ -55,6 +55,7 @@ namespace CLI {
                 const std::string& description
             );
 
+            Command& ImplicitValue(std::string value);
             Command& Default(std::string value);
             Command& Choices(std::vector<std::string> values);
 
