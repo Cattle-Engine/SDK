@@ -85,6 +85,11 @@ namespace CLI {
                 mArrayValues[std::move(name)] = std::move(values);
             }
 
+            bool HasFlag(std::string_view name) const {
+                auto it = mValues.find(std::string(name));
+                return it != mValues.end()
+                    && (it->second.empty() || it->second == "true" || it->second == "1");
+            }
         private:
             std::unordered_map<std::string, std::string> mValues;
             std::unordered_map<std::string, std::vector<std::string>> mArrayValues;

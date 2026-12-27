@@ -1,13 +1,6 @@
 manifest_version: 1
 
 releases:
-  - version: 0.1.0
-    platform: linux-x64
-    url: https://github.com/Cattle-Engine/SDK/releases/download/toolchain-0.1.0/ce_toolchain-0.1.0-linux-x64.tar.gz
-
-tools:
-  - name: glslc
-    version: 2024.1
-    platform: linux-x64
-    url: https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz
-    executable: bin/glslc
+  - version: "0.1.0"
+    platform: "linux-x64"
+    url: "https://github.com/Cattle-Engine/SDK/releases/download/toolchain-0.1.0/ce_toolchain-0.1.0-linux-x64.tar.gz"

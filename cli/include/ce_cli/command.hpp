@@ -6,12 +6,13 @@
 
 #include "ce_cli/arguments.hpp"
 #include "ce_cli/option.hpp"
+#include "ce_cli/output.hpp"
 #include "ce_cli/positional_argument.hpp"
 
 namespace CLI {
     class Application;
 
-    using CommandCallback = std::function<int(const Arguments&)>;
+    using CommandCallback = std::function<int(const Arguments&, Output&)>;
 
     class Command {
         public:

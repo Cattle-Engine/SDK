@@ -17,12 +17,20 @@ else()
     message(FATAL_ERROR "Unsupported platform?")
 endif()
 
+file(GLOB_RECURSE SDK_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp"
+)
+
+list(FILTER SDK_SOURCES EXCLUDE REGEX
+    "/source/platforms/(linux|windows)/"
+)
+
 file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/source/platforms/${PLATFORM_DIR}/*.cpp"
 )
 
 add_executable(ce_sdk
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/main.cpp
+    ${SDK_SOURCES}
     ${PLATFORM_SOURCES}
 )
 

@@ -236,7 +236,7 @@ namespace CLI {
             }
         }
 
-        return command->mCallback(arguments);
+        return command->mCallback(arguments, mOutput);
     }
 
     std::string Application::Help() const {
