@@ -92,6 +92,8 @@ List of bindings to do:
 - [X] Look at AnimatedTexture manager and move it to the new tdf implimentation
 - [X] In ce_griller make it output a "licences" folder with the build
 - [X] Make ce_sdk use a SHA256 hash to verify a toolchain package
+- [X] For the angelscript compiler and attributes
+    - [X] Documentation
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -135,9 +137,6 @@ export int foo_func() {
 
 }
 ```
-
-- [ ] For the angelscript compiler and attributes
-    - [ ] Documentation
 
 - [ ] LSP for the angelscript bits
 - [ ] Bind CursorManager to angelscript

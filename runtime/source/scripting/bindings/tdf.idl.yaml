@@ -1,38 +1,36 @@
 RegistrationPriority: 100
 
-ASNamespace: CE::TDF
+ASNamespace: CE
 
 Documentation: |
-  TDF is CE's typed data-file format. Build values with Make functions, store them in a
-  File, then Save or Load it through the virtual file system. Typed Read functions return
-  a default value when given a value of the wrong type.
+  TDF is CE's typed data-file format. A TDF value can contain a primitive, bytes, an
+  object, or a uniform array.
 
 RequiredCppHeaders:
-  - "ce_runtime/common/fs/tdf.hpp"
+  - "ce_common/tdf.hpp"
   - "ce_runtime/scripting/bindings/tdf_bindings.hpp"
 
 ASEnums:
-  - Name: Type
-    CppType: CE::TDF::Type
+  - Name: TDFValueType
+    CppType: CE::TDF::ValueType
     Values:
       - "Null"
       - Bool
       - Int32
       - UInt32
+      - Int64
+      - UInt64
       - Float
+      - Double
       - String
+      - Bytes
       - Object
-      - ArrBool
-      - ArrInt32
-      - ArrUInt32
-      - ArrFloat
-      - ArrString
-      - ArrObject
+      - Array
 
 ASTypes:
-  - Name: Value
-    CppType: CE::TDF::Value
-    Description: A typed TDF value used as the contents of a File entry.
+  - Name: TDF
+    CppType: CE::TDF
+    Description: A typed TDF value, including complete TDF documents.
     Flags:
       - Value
       - AutoGetFlags
@@ -41,188 +39,663 @@ ASTypes:
       - Type: Construct
         Description: Constructs a null TDF value.
         Body: |
-          new(self) CE::TDF::Value();
+          new(self) CE::TDF();
         CallingConvention: CDeclObjLast
 
       - Type: Destruct
-        Description: Destroys the value and its owned data.
+        Description: Destroys the TDF value and its contents.
         Body: |
-          self->~Value();
+          self->~TDF();
         CallingConvention: CDeclObjLast
-
-    Properties:
-      - Type: Type
-        CppMember: type
-        ASMember: type
-        Description: The stored TDF value type.
-
-  - Name: File
-    CppType: CE::TDF::File
-    Description: An in-memory collection of named TDF values.
-    Flags:
-      - Value
-      - AutoGetFlags
-
-    Behaviours:
       - Type: Construct
-        Description: Constructs an empty TDF file.
+        Signature: bool value
+        CppSignature: bool
         Body: |
-          new(self) CE::TDF::File();
+          new(self) CE::TDF(arg0);
         CallingConvention: CDeclObjLast
-
-      - Type: Destruct
-        Description: Destroys the TDF file and all of its values.
+      - Type: Construct
+        Signature: int value
+        CppSignature: int32_t
         Body: |
-          self->~File();
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: uint value
+        CppSignature: uint32_t
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: int64 value
+        CppSignature: int64_t
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: uint64 value
+        CppSignature: uint64_t
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: float value
+        CppSignature: float
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: double value
+        CppSignature: double
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: const string& in value
+        CppSignature: const std::string&
+        Body: |
+          new(self) CE::TDF(arg0);
+        CallingConvention: CDeclObjLast
+      - Type: Construct
+        Signature: array<uint8>@ value
+        CppSignature: CScriptArray*
+        Body: |
+          new(self) CE::TDF(CE::Scripting::Bindings::TDF::BytesFromArray(arg0));
         CallingConvention: CDeclObjLast
 
     Methods:
-      - Name: Has
-        ReturnType: bool
-        Signature: const string& in key
-        CppSignature: const std::string&
-        CppFunction: has
+      - Name: Type
+        ReturnType: TDFValueType
+        CppReturnType: CE::TDF::ValueType
         IsConst: true
         CallingConvention: Generic
-        Description: Returns whether an entry with the key exists.
-
-      - Name: Remove
+        Body: |
+          return self->Type();
+      - Name: IsNull
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->IsNull();
+      - Name: IsObject
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->IsObject();
+      - Name: IsArray
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->IsArray();
+      - Name: IsString
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->IsString();
+      - Name: IsBool
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->TryGet<bool>() != nullptr;
+      - Name: Size
+        ReturnType: uint64
+        CppReturnType: uint64_t
+        CallingConvention: Generic
+        Body: |
+          return static_cast<uint64_t>(self->Size());
+      - Name: Empty
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Empty();
+      - Name: GetBool
+        ReturnType: bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<bool>();
+      - Name: GetInt
+        ReturnType: int
+        CppReturnType: int32_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<int32_t>();
+      - Name: GetUInt
+        ReturnType: uint
+        CppReturnType: uint32_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<uint32_t>();
+      - Name: GetInt64
+        ReturnType: int64
+        CppReturnType: int64_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<int64_t>();
+      - Name: GetUInt64
+        ReturnType: uint64
+        CppReturnType: uint64_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<uint64_t>();
+      - Name: GetFloat
+        ReturnType: float
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<float>();
+      - Name: GetDouble
+        ReturnType: double
+        CppReturnType: double
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<double>();
+      - Name: GetString
+        ReturnType: string
+        CppReturnType: std::string
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Get<std::string>();
+      - Name: Find
+        ReturnType: TDF
+        CppReturnType: CE::TDF
+        Signature: const string& in key
+        CppSignature: const std::string&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::Find(*self, arg0);
+      - Name: FindPath
+        ReturnType: TDF
+        CppReturnType: CE::TDF
+        Signature: const string& in path, int separator = 47
+        CppSignature: const std::string&, int
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::FindPath(*self, arg0, arg1);
+      - Name: ToBytes
+        ReturnType: array<uint8>@
+        CppReturnType: CScriptArray*
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::ToBytes(*self);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: bool &out value
+        CppSignature: bool&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: int &out value
+        CppSignature: int32_t&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: uint &out value
+        CppSignature: uint32_t&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: int64 &out value
+        CppSignature: int64_t&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: uint64 &out value
+        CppSignature: uint64_t&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: float &out value
+        CppSignature: float&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: double &out value
+        CppSignature: double&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: string &out value
+        CppSignature: std::string&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGet(*self, arg0);
+      - Name: TryGet
+        ReturnType: bool
+        Signature: array<uint8>@ &out value
+        CppSignature: CScriptArray*&
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::TryGetBytes(*self, arg0);
+      - Name: Value
+        ReturnType: bool
+        Signature: const string& in key, bool fallback
+        CppSignature: const std::string&, bool
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<bool>(arg0, arg1);
+      - Name: Value
+        ReturnType: int
+        CppReturnType: int32_t
+        Signature: const string& in key, int fallback
+        CppSignature: const std::string&, int32_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<int32_t>(arg0, arg1);
+      - Name: Value
+        ReturnType: uint
+        CppReturnType: uint32_t
+        Signature: const string& in key, uint fallback
+        CppSignature: const std::string&, uint32_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<uint32_t>(arg0, arg1);
+      - Name: Value
+        ReturnType: int64
+        CppReturnType: int64_t
+        Signature: const string& in key, int64 fallback
+        CppSignature: const std::string&, int64_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<int64_t>(arg0, arg1);
+      - Name: Value
+        ReturnType: uint64
+        CppReturnType: uint64_t
+        Signature: const string& in key, uint64 fallback
+        CppSignature: const std::string&, uint64_t
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<uint64_t>(arg0, arg1);
+      - Name: Value
+        ReturnType: float
+        Signature: const string& in key, float fallback
+        CppSignature: const std::string&, float
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<float>(arg0, arg1);
+      - Name: Value
+        ReturnType: double
+        CppReturnType: double
+        Signature: const string& in key, double fallback
+        CppSignature: const std::string&, double
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<double>(arg0, arg1);
+      - Name: Value
+        ReturnType: string
+        CppReturnType: std::string
+        Signature: const string& in key, const string& in fallback
+        CppSignature: const std::string&, std::string
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->Value<std::string>(arg0, arg1);
+      - Name: Value
+        ReturnType: array<uint8>@
+        CppReturnType: CScriptArray*
+        Signature: const string& in key, array<uint8>@ fallback
+        CppSignature: const std::string&, CScriptArray*
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return CE::Scripting::Bindings::TDF::ValueBytes(*self, arg0, arg1);
+      - Name: At
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: const string& in key
+        CppSignature: const std::string&
+        CallingConvention: Generic
+        Body: |
+          return self->At(arg0);
+      - Name: At
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: uint64 index
+        CppSignature: uint64_t
+        CallingConvention: Generic
+        Body: |
+          return self->At(static_cast<size_t>(arg0));
+      - Name: Contains
         ReturnType: bool
         Signature: const string& in key
         CppSignature: const std::string&
-        CppFunction: remove
+        IsConst: true
         CallingConvention: Generic
-        Description: Removes an entry and returns whether it existed.
-
-      - Name: Set
+        Body: |
+          return self->Contains(arg0);
+      - Name: Erase
+        ReturnType: bool
+        Signature: const string& in key
+        CppSignature: const std::string&
+        CallingConvention: Generic
+        Body: |
+          return self->Erase(arg0);
+      - Name: Erase
         ReturnType: void
-        Signature: const string& in key, const Value& in value
-        CppSignature: const std::string&, const CE::TDF::Value&
-        CppFunction: set
+        Signature: uint64 index
+        CppSignature: uint64_t
         CallingConvention: Generic
-        Description: Stores or replaces the value associated with a key.
+        Body: |
+          self->Erase(static_cast<size_t>(arg0));
+      - Name: PushBack
+        ReturnType: void
+        Signature: TDF value
+        CppSignature: CE::TDF
+        CppFunction: PushBack
+        CallingConvention: Generic
+      - Name: HasPath
+        ReturnType: bool
+        Signature: const string& in path, int separator = 47
+        CppSignature: const std::string&, int
+        IsConst: true
+        CallingConvention: Generic
+        Body: |
+          return self->HasPath(arg0, static_cast<char>(arg1));
+      - Name: SetPath
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: const string& in path, TDF value, int separator = 47
+        CppSignature: const std::string&, CE::TDF, int
+        CallingConvention: Generic
+        Body: |
+          return self->SetPath(arg0, std::move(arg1), static_cast<char>(arg2));
+      - Name: ErasePath
+        ReturnType: bool
+        Signature: const string& in path, int separator = 47
+        CppSignature: const std::string&, int
+        CallingConvention: Generic
+        Body: |
+          return self->ErasePath(arg0, static_cast<char>(arg1));
+
+    Operators:
+      - Operator: "="
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: const TDF& in other
+        CppSignature: const CE::TDF&
+        IsConst: false
+        CallingConvention: Generic
+        Body: |
+          return self = arg0;
+      - Operator: "[]"
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: const string& in key
+        CppSignature: const std::string&
+        IsConst: false
+        CallingConvention: Generic
+        Body: |
+          return self[arg0];
+      - Operator: "[]"
+        ReturnType: TDF&
+        CppReturnType: CE::TDF&
+        Signature: uint64 index
+        CppSignature: uint64_t
+        IsConst: false
+        CallingConvention: Generic
+        Body: |
+          return self[static_cast<size_t>(arg0)];
+      - Operator: "=="
+        ReturnType: bool
+        Signature: const TDF& in other
+        CppSignature: const CE::TDF&
+        CallingConvention: Generic
+        Body: |
+          return self == arg0;
 
 ASFunctions:
   - Name: MakeNull
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     CppFunction: CE::Scripting::Bindings::TDF::MakeNull
     CallingConvention: Generic
-    Description: Creates a null TDF value.
-
   - Name: MakeBool
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     Signature: bool value
     CppSignature: bool
     CppFunction: CE::Scripting::Bindings::TDF::MakeBool
     CallingConvention: Generic
-    Description: Creates a Boolean TDF value.
-
   - Name: MakeInt
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     Signature: int value
-    CppSignature: int
+    CppSignature: int32_t
     CppFunction: CE::Scripting::Bindings::TDF::MakeInt
     CallingConvention: Generic
-    Description: Creates a signed 32-bit integer TDF value.
-
   - Name: MakeUInt
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     Signature: uint value
     CppSignature: uint32_t
     CppFunction: CE::Scripting::Bindings::TDF::MakeUInt
     CallingConvention: Generic
-    Description: Creates an unsigned 32-bit integer TDF value.
-
+  - Name: MakeInt64
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: int64 value
+    CppSignature: int64_t
+    CppFunction: CE::Scripting::Bindings::TDF::MakeInt64
+    CallingConvention: Generic
+  - Name: MakeUInt64
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: uint64 value
+    CppSignature: uint64_t
+    CppFunction: CE::Scripting::Bindings::TDF::MakeUInt64
+    CallingConvention: Generic
   - Name: MakeFloat
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     Signature: float value
     CppSignature: float
     CppFunction: CE::Scripting::Bindings::TDF::MakeFloat
     CallingConvention: Generic
-    Description: Creates a floating-point TDF value.
-
+  - Name: MakeDouble
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: double value
+    CppSignature: double
+    CppFunction: CE::Scripting::Bindings::TDF::MakeDouble
+    CallingConvention: Generic
   - Name: MakeString
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
+    ReturnType: TDF
+    CppReturnType: CE::TDF
     Signature: const string& in value
     CppSignature: const std::string&
     CppFunction: CE::Scripting::Bindings::TDF::MakeString
     CallingConvention: Generic
-    Description: Creates a string TDF value.
+  - Name: MakeBytes
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: array<uint8>@ value
+    CppSignature: CScriptArray*
+    CppFunction: CE::Scripting::Bindings::TDF::MakeBytes
+    CallingConvention: Generic
+  - Name: MakeObject
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    CppFunction: CE::Scripting::Bindings::TDF::MakeEmptyObject
+    CallingConvention: Generic
+  - Name: MakeObject
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: array<string>@ keys, array<TDF>@ values
+    CppSignature: CScriptArray*, CScriptArray*
+    CppFunction: CE::Scripting::Bindings::TDF::MakeObject
+    CallingConvention: Generic
+  - Name: MakeArray
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    CppFunction: CE::Scripting::Bindings::TDF::MakeEmptyArray
+    CallingConvention: Generic
+  - Name: MakeArray
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: array<TDF>@ values
+    CppSignature: CScriptArray*
+    CppFunction: CE::Scripting::Bindings::TDF::MakeArray
+    CallingConvention: Generic
 
   - Name: ReadBool
     ReturnType: bool
-    Signature: const Value& in value
-    CppSignature: const CE::TDF::Value&
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
     CppFunction: CE::Scripting::Bindings::TDF::ReadBool
     CallingConvention: Generic
-    Description: Reads a Boolean value, or false when the type does not match.
-
   - Name: ReadInt
     ReturnType: int
-    Signature: const Value& in value
-    CppSignature: const CE::TDF::Value&
+    CppReturnType: int32_t
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
     CppFunction: CE::Scripting::Bindings::TDF::ReadInt
     CallingConvention: Generic
-    Description: Reads a signed integer, or zero when the type does not match.
-
   - Name: ReadUInt
     ReturnType: uint
     CppReturnType: uint32_t
-    Signature: const Value& in value
-    CppSignature: const CE::TDF::Value&
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
     CppFunction: CE::Scripting::Bindings::TDF::ReadUInt
     CallingConvention: Generic
-    Description: Reads an unsigned integer, or zero when the type does not match.
-
+  - Name: ReadInt64
+    ReturnType: int64
+    CppReturnType: int64_t
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
+    CppFunction: CE::Scripting::Bindings::TDF::ReadInt64
+    CallingConvention: Generic
+  - Name: ReadUInt64
+    ReturnType: uint64
+    CppReturnType: uint64_t
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
+    CppFunction: CE::Scripting::Bindings::TDF::ReadUInt64
+    CallingConvention: Generic
   - Name: ReadFloat
     ReturnType: float
-    Signature: const Value& in value
-    CppSignature: const CE::TDF::Value&
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
     CppFunction: CE::Scripting::Bindings::TDF::ReadFloat
     CallingConvention: Generic
-    Description: Reads a floating-point value, or zero when the type does not match.
-
+  - Name: ReadDouble
+    ReturnType: double
+    CppReturnType: double
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
+    CppFunction: CE::Scripting::Bindings::TDF::ReadDouble
+    CallingConvention: Generic
   - Name: ReadString
     ReturnType: string
     CppReturnType: std::string
-    Signature: const Value& in value
-    CppSignature: const CE::TDF::Value&
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
     CppFunction: CE::Scripting::Bindings::TDF::ReadString
     CallingConvention: Generic
-    Description: Reads a string, or an empty string when the type does not match.
-
+  - Name: ReadBytes
+    ReturnType: array<uint8>@
+    CppReturnType: CScriptArray*
+    Signature: const TDF& in value
+    CppSignature: const CE::TDF&
+    CppFunction: CE::Scripting::Bindings::TDF::ReadBytes
+    CallingConvention: Generic
+  - Name: FromBytes
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: array<uint8>@ value, uint64 maxDepth = 64
+    CppSignature: CScriptArray*, uint64_t
+    CppFunction: CE::Scripting::Bindings::TDF::FromBytes
+    CallingConvention: Generic
+  - Name: TypeName
+    ReturnType: string
+    CppReturnType: std::string
+    Signature: TDFValueType type
+    CppSignature: CE::TDF::ValueType
+    CallingConvention: Generic
+    Body: |
+      return CE::TDF::TypeName(arg0);
   - Name: Get
-    ReturnType: Value
-    CppReturnType: CE::TDF::Value
-    Signature: const File& in file, const string& in key
-    CppSignature: const CE::TDF::File&, const std::string&
+    ReturnType: TDF
+    CppReturnType: CE::TDF
+    Signature: const TDF& in value, const string& in key
+    CppSignature: const CE::TDF&, const std::string&
     CppFunction: CE::Scripting::Bindings::TDF::Get
     CallingConvention: Generic
-    Description: Gets a copy of a value, or a null value when the key does not exist.
+  - Name: Set
+    ReturnType: void
+    Signature: TDF& out value, const string& in key, const TDF& in child
+    CppSignature: CE::TDF&, const std::string&, CE::TDF
+    CppFunction: CE::Scripting::Bindings::TDF::Set
+    CallingConvention: Generic
+  - Name: Has
+    ReturnType: bool
+    Signature: const TDF& in value, const string& in key
+    CppSignature: const CE::TDF&, const std::string&
+    CppFunction: CE::Scripting::Bindings::TDF::Has
+    CallingConvention: Generic
+  - Name: Remove
+    ReturnType: bool
+    Signature: TDF& out value, const string& in key
+    CppSignature: CE::TDF&, const std::string&
+    CppFunction: CE::Scripting::Bindings::TDF::Remove
+    CallingConvention: Generic
 
 ASClassFunctions:
   - Name: Save
     ReturnType: bool
-    Signature: const File& in file, const string& in path, uint version
-    CppSignature: const CE::TDF::File&, const std::string&, uint8_t
+    Signature: const TDF& in value, const string& in path
+    CppSignature: const CE::TDF&, const std::string&
     CallingConvention: Generic
-    Description: Saves a TDF file to a virtual path using the supplied format version.
+    Description: Saves a TDF document to a virtual path.
     Function: |
-      try { arg0.save(mRuntime.mVFS, arg1, arg2); return true; }
-      catch (...) { return false; }
-
+      return CE::Scripting::Bindings::TDF::Save(mRuntime.mVFS, arg0, arg1);
   - Name: Load
     ReturnType: bool
-    Signature: File& out file, const string& in path
-    CppSignature: CE::TDF::File&, const std::string&
+    Signature: TDF& out value, const string& in path
+    CppSignature: CE::TDF&, const std::string&
     CallingConvention: Generic
-    Description: Loads a TDF file from a virtual path into an existing File value.
+    Description: Loads a TDF document from a virtual path into an existing value.
     Function: |
-      try { arg0.load(mRuntime.mVFS, arg1); return true; }
-      catch (...) { return false; }
+      return CE::Scripting::Bindings::TDF::Load(mRuntime.mVFS, arg0, arg1);

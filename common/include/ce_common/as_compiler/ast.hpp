@@ -133,7 +133,7 @@ namespace CE::Scripting::Impl::AST {
      *
      * This is mostly used by the ast to generate the internal name
      *
-     * @return Returns a uint64_t of the hashed model
+     * @return Returns a uint64_t of the hashed module
      */
     uint64_t HashModule(const ASTModule& module);
 } // namespace CE::Scripting::Impl::AST

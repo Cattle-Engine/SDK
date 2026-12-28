@@ -454,7 +454,7 @@ def validate_binding_file(binding: ASBindingFile) -> list[str]:
                 behaviour.signature,
             )
 
-        method_names: set[str] = set()
+        method_signatures: set[tuple[str, str]] = set()
         for method in as_type.methods:
             if not method.name:
                 errors.append(f"Method in '{as_type.name}' missing Name")
@@ -481,9 +481,12 @@ def validate_binding_file(binding: ASBindingFile) -> list[str]:
                         f"Generic method '{method.name}' in '{as_type.name}' "
                         "must use an unwrapped CppFunction name"
                     )
-            if method.name in method_names:
-                errors.append(f"Duplicate method '{method.name}' in '{as_type.name}'")
-            method_names.add(method.name)
+            method_key = (method.name, method.signature)
+            if method_key in method_signatures:
+                errors.append(
+                    f"Duplicate method '{method.name}({method.signature})' in '{as_type.name}'"
+                )
+            method_signatures.add(method_key)
 
         for operator in as_type.operators:
             if not operator.operator:
@@ -842,7 +845,7 @@ def _method_parameter_list(
 ) -> str:
     parts = [
         _resolve_cpp_type(_cpp_parameter_type(part), type_map or {})
-        for part in _signature_parts(method.signature)
+        for part in _signature_parts(method.cpp_signature or method.signature)
     ]
     params = ", ".join(f"{part} arg{index}" for index, part in enumerate(parts))
 
@@ -956,7 +959,7 @@ def generate_cpp_source(binding: ASBindingFile, header_include: str) -> str:
             if method.no_wrapper:
                 declaration = _generic_declaration(helper_name)
             else:
-                return_type = _resolve_cpp_type(method.return_type, type_map)
+                return_type = _resolve_cpp_type(method.cpp_return_type, type_map)
                 declaration = (
                     f"static {return_type} {helper_name}"
                     f"({_method_parameter_list(as_type, method, type_map)})"
