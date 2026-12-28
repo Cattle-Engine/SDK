@@ -16,9 +16,7 @@ namespace CE::Editor {
     
     struct ProjectManifest {
         uint32_t manifest_version = 1;
-        
-        std::string toolchain;
-        
+
         std::filesystem::path build_output = "build";
         std::string game_data_file = "data.tcf";
         

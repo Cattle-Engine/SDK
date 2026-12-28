@@ -140,7 +140,6 @@ namespace CE::Editor {
                                          std::to_string(pm.manifest_version));
             }
 
-            pm.toolchain = Required<std::string>(m, "toolchain");
             pm.build_output = Optional<std::string>(m, "build_output", defaults.build_output.string());
             pm.game_data_file = Optional<std::string>(m, "game_data_file", defaults.game_data_file);
             pm.script_dir = Optional<std::string>(m, "script_dir", defaults.script_dir.string());
@@ -257,7 +256,6 @@ namespace CE::Editor {
 
             // Project manifest
             out << YAML::Key << "manifest_version" << YAML::Value << mProjectManifest.manifest_version;
-            out << YAML::Key << "toolchain" << YAML::Value << mProjectManifest.toolchain;
             out << YAML::Key << "build_output" << YAML::Value << mProjectManifest.build_output.string();
             out << YAML::Key << "game_data_file" << YAML::Value << mProjectManifest.game_data_file;
             out << YAML::Key << "script_dir" << YAML::Value << mProjectManifest.script_dir.string();

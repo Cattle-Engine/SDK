@@ -1,0 +1,5 @@
+manifest_version: 1
+templates:
+  - id: basic_2d
+    description: Basic 2D project
+    directory: basic_2d

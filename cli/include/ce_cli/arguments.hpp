@@ -29,10 +29,6 @@ namespace CLI {
 
                 try {
                     return Convert<T>(it->second);
-                } catch (const std::logic_error&) {
-                    throw std::runtime_error(
-                        "Invalid value for --" + std::string(name) + ": " + it->second
-                    );
                 } catch (const std::invalid_argument&) {
                     throw std::runtime_error(
                         "Invalid value for --" + std::string(name) + ": " + it->second
@@ -40,6 +36,10 @@ namespace CLI {
                 } catch (const std::out_of_range&) {
                     throw std::runtime_error(
                         "Value out of range for --" + std::string(name) + ": " + it->second
+                    );
+                } catch (const std::logic_error&) {
+                    throw std::runtime_error(
+                        "Invalid value for --" + std::string(name) + ": " + it->second
                     );
                 }
             }

@@ -6,11 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 project(ce_griller LANGUAGES CXX)
 
 find_package(yaml-cpp CONFIG REQUIRED)
-find_package(LibArchive REQUIRED)
-find_package(CURL REQUIRED)
 
 if(WIN32)
     set(PLATFORM_DIR windows)
+elseif(APPLE)
+    set(PLATFORM_DIR macos)
 elseif(UNIX)
     set(PLATFORM_DIR linux)
 else()
@@ -34,13 +34,17 @@ target_include_directories(ce_griller PRIVATE
 
 target_link_libraries(ce_griller PRIVATE
     yaml-cpp::yaml-cpp
-    LibArchive::LibArchive
-    CURL::libcurl
+    ce_cli
 )
 
-# curl on Linux usually needs threads; sometimes also dl/rt depending on the
-# distro's static curl. Harmless to add on other platforms via the guard.
-if(UNIX AND NOT APPLE)
-    find_package(Threads REQUIRED)
-    target_link_libraries(ce_griller PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-endif()
+# Runs on every build, so template and recipe edits are picked up.
+add_custom_target(ce_griller_data ALL
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/templates"
+        "$<TARGET_FILE_DIR:ce_griller>/templates"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/build_recipes"
+        "$<TARGET_FILE_DIR:ce_griller>/build_recipes"
+    VERBATIM
+)
+add_dependencies(ce_griller_data ce_griller)

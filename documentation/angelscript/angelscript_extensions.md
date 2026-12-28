@@ -257,7 +257,8 @@ Only exported symbols are made available through a module's exports, allowing a 
 
 Attributes attach metadata to declarations. The engine can use them to run checks, collect information or warn when something is used.
 
-Every attribute must be registered from C++ before a script can use it. The examples below assume `deprecated`, `range` and `event` have been registered.
+Every attribute must be registered from C++ before a script can use it. The examples below WILL NOT WORK, the only attribute below that is registed is Deprecated.
+For a list of attributes actually in the engine look at [attribute_list.md](attribute_list.md)
 
 ## Syntax
 

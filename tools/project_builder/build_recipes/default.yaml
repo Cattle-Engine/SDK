@@ -1,0 +1,93 @@
+# How this project is built. Steps run from top to bottom.
+#
+# Variables: ${project} ${out} ${staging} ${sdk} ${target_sdk} ${host} ${target}
+#            ${exe} ${target_exe} ${target_dll} ${script_dir} ${startup_source}
+#            ${startup_file} ${data_file}, plus your own under `vars`
+# Step types: assets, gameinfo, copy, run, write
+# Any step may have:  when: { config: debug|release, target: windows }
+recipe_version: 1
+
+vars:
+  glslc: glslc
+  shader_src: ${project}/shaders
+  shader_out: ${staging}/shaders/Compiled/SPIRV
+
+steps:
+  - name: Staging assets
+    type: assets
+
+  - name: Staging engine shaders
+    type: copy
+    from: ${target_sdk}/shaders/Compiled/SPIRV
+    to: ${shader_out}
+    optional: true
+
+  - name: Compiling project shaders
+    type: run
+    foreach: ${shader_src}
+    match: [.vert, .frag, .comp, .geom, .tesc, .tese, .mesh, .task]
+    output: ${shader_out}/${rel}.spv
+    command:
+      - ${glslc}
+      - { debug: [-g, -O0], release: [-O] }
+      - -I
+      - ${shader_src}
+      - ${in}
+      - -o
+      - ${out_file}
+
+  - name: Writing Gameinfo.txt
+    type: gameinfo
+    to: ${staging}/Gameinfo.txt
+
+  - name: Compiling scripts
+    type: run
+    output: ${staging}/${startup_file}
+    command:
+      - ${sdk}/bin/ce_scriptc${exe}
+      - compile
+      - ${startup_source}
+      - -o
+      - ${out_file}
+      - -I
+      - ${script_dir}
+      - { debug: [-g] }
+
+  - name: Packing data file
+    type: run
+    output: ${out}/${data_file}
+    command: ["${sdk}/bin/ce_tcf${exe}", pack, "${staging}", "${out_file}"]
+
+  - name: Copying loader
+    type: copy
+    from: ${target_sdk}/bin/ce_loader${target_exe}
+    to: ${out}/ce_loader${target_exe}
+    executable: true
+
+  - name: Copying ce_runtime
+    type: copy
+    from: ${target_sdk}/bin/ce_runtime${target_dll}
+    to: ${out}/ce_runtime${target_dll}
+
+  - name: Copying ce_common
+    type: copy
+    from: ${target_sdk}/bin/ce_common${target_dll}
+    to: ${out}/ce_common${target_dll}
+
+  - name: Writing path.cfg
+    type: write
+    to: ${out}/path.cfg
+    text: "${data_file}\n"
+
+  # Third-party licences. The engine's are required.
+  - name: Copying engine licences
+    type: copy
+    from: ${target_sdk}/licences
+    to: ${out}/licences/engine
+
+  # Licences for anything the game adds (fonts, sounds, libraries).
+  - name: Copying game licences
+    type: copy
+    from: ${project}/licences
+    to: ${out}/licences/game
+    optional: true

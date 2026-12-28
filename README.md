@@ -52,6 +52,16 @@ To install it use the below command to get CE griller.\
 ```curl -fsSL https://github.com/Cattle-Engine/Runtime/releases/download/toolchain-0.1.0/installer.sh | bash```\
 After installation do ```ce_griller -h``` to see the help command
 
+Toolchains are managed separately by `ce_sdk`; install a toolchain before
+building a project:
+
+```bash
+ce_sdk install latest
+ce_griller templates
+ce_griller new MyGame --template basic_2d
+ce_griller build MyGame
+```
+
 ## Building
 CE uses CMake and vcpkg for dependency management.
 

@@ -1,0 +1,29 @@
+manifest_version: 1
+toolchain: latest  # or an exact version, e.g. "0.1.0"
+build_output: build
+game_data_file: data.tcf
+script_dir: scripts
+script_startup_file: main.as
+assets:
+  - assets
+exclude:
+  - .DS_Store
+gameinfo:
+  game_name: "${PROJECT_NAME}"
+  game_version: "1.0.0"
+  package_id: "${PACKAGE_ID}"
+  startup_file: startup.as
+  window_width: 1280
+  window_height: 720
+  window_title: "${PROJECT_NAME}"
+  max_fps: 144
+  renderer: Vulkan
+  vsync: true
+  window_mode: windowed
+  resizable: true
+  no_render_on_focus_lost: true
+  no_update_on_focus_lost: true
+  min_window_width: 640
+  min_window_height: 360
+  max_window_width: 1920
+  max_window_height: 1080

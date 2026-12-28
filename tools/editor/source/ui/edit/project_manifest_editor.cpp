@@ -105,9 +105,6 @@ namespace CE::Editor::UI {
                     ImGui::InputInt("Manifest version", &version);
                     ImGui::EndDisabled();
 
-                    InputString("Toolchain", pm.toolchain);
-                    if (pm.toolchain.empty()) WarningText("A toolchain version is required to build.");
-                    ImGui::SetItemTooltip("Installed toolchain version used to build this project (e.g. 0.1.0).");
                 }
 
                 // Build

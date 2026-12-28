@@ -90,6 +90,8 @@ List of bindings to do:
 - [X] Store attributes in the bytecode (runtime ones)
 - [X] Attribute/s for the game state/event (specifically registering a function and stuff)
 - [X] Look at AnimatedTexture manager and move it to the new tdf implimentation
+- [X] In ce_griller make it output a "licences" folder with the build
+- [X] Make ce_sdk use a SHA256 hash to verify a toolchain package
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -139,8 +141,6 @@ export int foo_func() {
 
 - [ ] LSP for the angelscript bits
 - [ ] Bind CursorManager to angelscript
-- [ ] In ce_griller make it output a "licences" folder with the build
-- [ ] Make ce_griller use a SHA256 hash to verify a toolchain package
 - [ ] When stopping all audio, add the ability to specify what catergories you want to stop. Also allow registeration of custom catergories as strings
 - [ ] Make an ACCS system/component that lowers the volume, the further the camera is away from it, seperate component for 3D/2D
 - [ ] Billboarding ACCS system/component for 3D space
@@ -149,7 +149,7 @@ export int foo_func() {
     - [ ] Make a basic ACCS viewer
     - [ ] Bottom bar thing like in VSCode that you can pull up from the bottom for logs and crap
     - [ ] LSP Intergration
-    - [ ] Intergration with ce_griller >:)
+    - [ ] Intergration with ce_griller and ce_sdk >:)
 
 - [ ] Make the runtime load a compiled BSP
 - [ ] Angelscript bindings for the render texture stuff

@@ -4,7 +4,7 @@
 #include "ce_sdk/toolchain.hpp"
 
 int main(const int argc, const char** argv) {
-    CLI::Application app("CE SDK Manager", "Manages toolchain installations for CE");
+    CLI::Application app("ce_sdk", "Manages toolchain installations for Cattle Engine");
 
     app.Command(
         "list",

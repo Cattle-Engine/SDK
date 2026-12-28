@@ -358,7 +358,8 @@ namespace CESDK {
                 }
 
                 if (version == "latest") {
-                    if (release == entries.end() || VersionLess(release->version, it->version)) {
+                    const bool stable = it->version.substr(0, it->version.find('+')).find('-') == std::string::npos;
+                    if (stable && (release == entries.end() || VersionLess(release->version, it->version))) {
                         release = it;
                     }
                 } else if (it->version == version) {
