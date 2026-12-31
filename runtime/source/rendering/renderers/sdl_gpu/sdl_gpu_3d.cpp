@@ -17,6 +17,8 @@ namespace CE::Renderer::SDL_GPU_Renderer {
         constexpr float kSkyboxHalfExtent = 1.001f;
         constexpr float kPi = 3.14159265358979323846f;
         constexpr float kHalfPi = kPi * 0.5f;
+        constexpr int kShadowMapResolution = 2048;
+        constexpr float kShadowExtent = 50.0f;
 
         struct Camera3DUniformData {
             glm::mat4 viewProjection{1.0f};
@@ -29,6 +31,11 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             glm::mat4 customMat4{1.0f};
             glm::vec4 customVec4[8]{};
             glm::ivec4 customInt4[4]{};
+        };
+
+        struct ShadowShaderData {
+            glm::mat4 lightViewProjection{1.0f};
+            glm::vec4 shadowParams{0.0f};
         };
 
         struct SkyboxFace {
@@ -459,13 +466,55 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             return 7;
         }
 
-        mDefault3DVertexShader = Utils::LoadShader(mDevice, "standard_3d.vert", 0, 2, 0, 0, mVFS);
-        if (!mDefault3DVertexShader) {
-            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to load default 3D vertex shader");
+        constexpr SDL_GPUTextureUsageFlags shadowUsage =
+            SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+        constexpr std::array<SDL_GPUTextureFormat, 3> shadowDepthCandidates = {
+            SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREFORMAT_D24_UNORM, SDL_GPU_TEXTUREFORMAT_D16_UNORM};
+        for (SDL_GPUTextureFormat format : shadowDepthCandidates) {
+            if (SDL_GPUTextureSupportsFormat(mDevice, format, SDL_GPU_TEXTURETYPE_2D, shadowUsage)) {
+                mShadowDepthFormat = format;
+                break;
+            }
+        }
+        if (mShadowDepthFormat == SDL_GPU_TEXTUREFORMAT_INVALID) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] No sampleable depth format is available for shadows");
+            return 7;
+        }
+
+        SDL_GPUTextureCreateInfo shadowTextureInfo{};
+        shadowTextureInfo.type = SDL_GPU_TEXTURETYPE_2D;
+        shadowTextureInfo.format = mShadowDepthFormat;
+        shadowTextureInfo.usage = shadowUsage;
+        shadowTextureInfo.width = kShadowMapResolution;
+        shadowTextureInfo.height = kShadowMapResolution;
+        shadowTextureInfo.layer_count_or_depth = 1;
+        shadowTextureInfo.num_levels = 1;
+        mShadowTexture = SDL_CreateGPUTexture(mDevice, &shadowTextureInfo);
+        if (!mShadowTexture) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to create shadow map texture: {}", SDL_GetError());
+            return 7;
+        }
+
+        mShadowVertexShader = Utils::LoadShader(mDevice, "standard_shadow.vert", 0, 2, 0, 0, mVFS);
+        if (!mShadowVertexShader) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to load shadow vertex shader");
+            DestroyDefault3DPipeline();
+            return 8;
+        }
+        mShadowPipeline = CreateShadowPipeline(mShadowVertexShader);
+        if (!mShadowPipeline) {
+            DestroyDefault3DPipeline();
             return 8;
         }
 
-        mDefault3DFragmentShader = Utils::LoadShader(mDevice, "standard_3d.frag", 4, 1, 0, 0, mVFS);
+        mDefault3DVertexShader = Utils::LoadShader(mDevice, "standard_3d.vert", 0, 2, 0, 0, mVFS);
+        if (!mDefault3DVertexShader) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to load default 3D vertex shader");
+            DestroyDefault3DPipeline();
+            return 8;
+        }
+
+        mDefault3DFragmentShader = Utils::LoadShader(mDevice, "standard_3d.frag", 5, 3, 0, 0, mVFS);
         if (!mDefault3DFragmentShader) {
             SDL_ReleaseGPUShader(mDevice, mDefault3DVertexShader);
             mDefault3DVertexShader = nullptr;
@@ -527,6 +576,20 @@ namespace CE::Renderer::SDL_GPU_Renderer {
     }
 
     void SDL_GPU_Renderer::DestroyDefault3DPipeline() {
+        if (mShadowPipeline) {
+            SDL_ReleaseGPUGraphicsPipeline(mDevice, mShadowPipeline);
+            mShadowPipeline = nullptr;
+        }
+        if (mShadowVertexShader) {
+            SDL_ReleaseGPUShader(mDevice, mShadowVertexShader);
+            mShadowVertexShader = nullptr;
+        }
+        if (mShadowTexture) {
+            SDL_ReleaseGPUTexture(mDevice, mShadowTexture);
+            mShadowTexture = nullptr;
+        }
+        mShadowDepthFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
+
         if (mDepthTexture) {
             SDL_ReleaseGPUTexture(mDevice, mDepthTexture);
             mDepthTexture = nullptr;
@@ -576,6 +639,48 @@ namespace CE::Renderer::SDL_GPU_Renderer {
 
         DestroySkyboxCubemap();
         DestroySkyboxMesh();
+    }
+
+    SDL_GPUGraphicsPipeline* SDL_GPU_Renderer::CreateShadowPipeline(SDL_GPUShader* vertexShader) const {
+        if (!mDevice || !vertexShader || mShadowDepthFormat == SDL_GPU_TEXTUREFORMAT_INVALID) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] CreateShadowPipeline received invalid input");
+            return nullptr;
+        }
+
+        SDL_GPUVertexBufferDescription vertexBuffer{};
+        vertexBuffer.slot = 0;
+        vertexBuffer.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+        vertexBuffer.pitch = sizeof(GPUVertex3D);
+
+        SDL_GPUVertexAttribute positionAttribute{};
+        positionAttribute.buffer_slot = 0;
+        positionAttribute.location = 0;
+        positionAttribute.format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+        positionAttribute.offset = static_cast<Uint32>(offsetof(GPUVertex3D, position));
+
+        SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{};
+        pipelineInfo.vertex_shader = vertexShader;
+        pipelineInfo.vertex_input_state.num_vertex_buffers = 1;
+        pipelineInfo.vertex_input_state.vertex_buffer_descriptions = &vertexBuffer;
+        pipelineInfo.vertex_input_state.num_vertex_attributes = 1;
+        pipelineInfo.vertex_input_state.vertex_attributes = &positionAttribute;
+        pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        pipelineInfo.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+        pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+        pipelineInfo.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+        pipelineInfo.rasterizer_state.enable_depth_clip = true;
+        pipelineInfo.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
+        pipelineInfo.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
+        pipelineInfo.depth_stencil_state.enable_depth_test = true;
+        pipelineInfo.depth_stencil_state.enable_depth_write = true;
+        pipelineInfo.target_info.depth_stencil_format = mShadowDepthFormat;
+        pipelineInfo.target_info.has_depth_stencil_target = true;
+
+        SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(mDevice, &pipelineInfo);
+        if (!pipeline) {
+            CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to create shadow pipeline: {}", SDL_GetError());
+        }
+        return pipeline;
     }
 
     bool SDL_GPU_Renderer::EnsureDepthTexture(SDL_Window* window) {
@@ -1228,8 +1333,125 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             mDefaultTargetClearedThisFrame = true;
         }
 
-        const float aspectRatio = static_cast<float>(width) / static_cast<float>(height);
+        const LightingState lighting = GetLightingState();
 
+        FragmentShaderLightingData lightUniform{};
+        bool exceededLightLimit = false;
+        const DirectionalLight* shadowLight = nullptr;
+
+        for (const DirectionalLight& light : lighting.directionalLights) {
+            if (!light.enabled) {
+                continue;
+            }
+            if (!shadowLight) {
+                shadowLight = &light;
+            }
+            if (lightUniform.lightCounts.x >= static_cast<int>(kMaxDirectionalLights)) {
+                exceededLightLimit = true;
+                continue;
+            }
+            const size_t index = static_cast<size_t>(lightUniform.lightCounts.x++);
+            lightUniform.directionalLightDirection[index] = glm::vec4(light.direction, 1.0f);
+            lightUniform.directionalLightColourIntensity[index] = glm::vec4(light.colour, light.intensity);
+        }
+
+        for (const PointLight& light : lighting.pointLights) {
+            if (!light.enabled) {
+                continue;
+            }
+            if (lightUniform.lightCounts.y >= static_cast<int>(kMaxPointLights)) {
+                exceededLightLimit = true;
+                continue;
+            }
+            const size_t index = static_cast<size_t>(lightUniform.lightCounts.y++);
+            lightUniform.pointLightPositionRange[index] = glm::vec4(light.position, light.range);
+            lightUniform.pointLightColourIntensity[index] = glm::vec4(light.colour, light.intensity);
+        }
+
+        for (const SpotLight& light : lighting.spotLights) {
+            if (!light.enabled) {
+                continue;
+            }
+            if (lightUniform.lightCounts.z >= static_cast<int>(kMaxSpotLights)) {
+                exceededLightLimit = true;
+                continue;
+            }
+            const size_t index = static_cast<size_t>(lightUniform.lightCounts.z++);
+            lightUniform.spotLightPositionRange[index] = glm::vec4(light.position, light.range);
+            lightUniform.spotLightDirectionInnerCutoff[index] = glm::vec4(light.direction, light.inner_cutoff);
+            lightUniform.spotLightColourIntensity[index] = glm::vec4(light.colour, light.intensity);
+            lightUniform.spotLightCutoffs[index] = glm::vec4(light.outer_cutoff, 0.0f, 0.0f, 0.0f);
+        }
+        if (exceededLightLimit && !mWarnedLightLimit) {
+            CE_LOG(LogLevel::Warn,
+                   "[SDL_GPU Renderer] The standard 3D shader supports at most 32 lights of each type; extra lights are ignored");
+            mWarnedLightLimit = true;
+        }
+
+        ShadowShaderData shadowUniform{};
+        if (shadowLight && mShadowPipeline && mShadowTexture &&
+            glm::length(shadowLight->direction) > 0.0001f) {
+            const glm::vec3 lightDirection = glm::normalize(shadowLight->direction);
+            glm::vec3 cameraForward = mCamera3DState.useTarget
+                                          ? mCamera3DState.target - mCamera3DState.position
+                                          : ToQuaternion(mCamera3DState.rotation) * glm::vec3(0.0f, 0.0f, -1.0f);
+            if (glm::length(cameraForward) <= 0.0001f) {
+                cameraForward = glm::vec3(0.0f, 0.0f, -1.0f);
+            }
+            cameraForward = glm::normalize(cameraForward);
+
+            const glm::vec3 shadowCenter = mCamera3DState.position + cameraForward * (kShadowExtent * 0.5f);
+            const glm::vec3 up = std::abs(glm::dot(lightDirection, glm::vec3(0.0f, 1.0f, 0.0f))) > 0.99f
+                                     ? glm::vec3(0.0f, 0.0f, 1.0f)
+                                     : glm::vec3(0.0f, 1.0f, 0.0f);
+            const glm::mat4 lightView =
+                glm::lookAt(shadowCenter - lightDirection * (kShadowExtent * 2.0f), shadowCenter, up);
+            const glm::mat4 lightProjection =
+                glm::orthoRH_ZO(-kShadowExtent, kShadowExtent, -kShadowExtent, kShadowExtent,
+                                0.1f, kShadowExtent * 4.0f);
+            shadowUniform.lightViewProjection = lightProjection * lightView;
+            shadowUniform.shadowParams.x = 1.0f;
+
+            SDL_GPUDepthStencilTargetInfo shadowDepthTarget{};
+            shadowDepthTarget.texture = mShadowTexture;
+            shadowDepthTarget.clear_depth = 1.0f;
+            shadowDepthTarget.load_op = SDL_GPU_LOADOP_CLEAR;
+            shadowDepthTarget.store_op = SDL_GPU_STOREOP_STORE;
+            shadowDepthTarget.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+            shadowDepthTarget.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+            SDL_GPURenderPass* shadowPass = SDL_BeginGPURenderPass(mCommandBuffer, nullptr, 0, &shadowDepthTarget);
+            if (!shadowPass) {
+                CE_LOG(LogLevel::Error, "[SDL_GPU Renderer] Failed to begin shadow render pass: {}", SDL_GetError());
+                shadowUniform.shadowParams.x = 0.0f;
+            } else {
+                SDL_GPUViewport shadowViewport{};
+                shadowViewport.w = static_cast<float>(kShadowMapResolution);
+                shadowViewport.h = static_cast<float>(kShadowMapResolution);
+                shadowViewport.max_depth = 1.0f;
+                SDL_SetGPUViewport(shadowPass, &shadowViewport);
+                SDL_BindGPUGraphicsPipeline(shadowPass, mShadowPipeline);
+                Camera3DUniformData shadowCameraUniform{};
+                shadowCameraUniform.viewProjection = shadowUniform.lightViewProjection;
+                for (const MeshDrawCommand& command : mMeshCommands) {
+                    if (!command.mesh || command.isTransparent) {
+                        continue;
+                    }
+                    SDL_PushGPUVertexUniformData(mCommandBuffer, 0, &shadowCameraUniform,
+                                                 sizeof(shadowCameraUniform));
+                    Model3DUniformData shadowModelUniform{};
+                    shadowModelUniform.model = command.model;
+                    SDL_PushGPUVertexUniformData(mCommandBuffer, 1, &shadowModelUniform, sizeof(shadowModelUniform));
+                    SDL_GPUBufferBinding vertexBinding{command.mesh->vertexBuffer, 0};
+                    SDL_GPUBufferBinding indexBinding{command.mesh->indexBuffer, 0};
+                    SDL_BindGPUVertexBuffers(shadowPass, 0, &vertexBinding, 1);
+                    SDL_BindGPUIndexBuffer(shadowPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
+                    SDL_DrawGPUIndexedPrimitives(shadowPass, command.mesh->indexCount, 1, 0, 0, 0);
+                }
+                SDL_EndGPURenderPass(shadowPass);
+            }
+        }
+
+        const float aspectRatio = static_cast<float>(width) / static_cast<float>(height);
         Camera3DUniformData cameraUniform{};
         cameraUniform.viewProjection = BuildViewProjectionMatrix(mCamera3DState, aspectRatio);
         cameraUniform.cameraPosition = glm::vec4(mCamera3DState.position, 1.0f);
@@ -1254,12 +1476,16 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             return;
         }
 
+        SDL_GPUViewport sceneViewport{};
+        sceneViewport.w = static_cast<float>(width);
+        sceneViewport.h = static_cast<float>(height);
+        sceneViewport.max_depth = 1.0f;
+        SDL_SetGPUViewport(renderPass, &sceneViewport);
+
         if (HasSkyboxTextures(GetSkyBoxState()) && !alreadyCleared &&
             (mActiveRenderTarget == nullptr || m3DUsedInPass)) {
             DrawSkybox(renderPass, mCamera3DState, aspectRatio, width, height);
         }
-
-        const LightingState& lighting = GetLightingState();
 
         // Split opaque and transparent
         std::vector<const MeshDrawCommand*> opaqueCommands;
@@ -1281,6 +1507,8 @@ namespace CE::Renderer::SDL_GPU_Renderer {
                       return a->distanceToCamera > b->distanceToCamera;
                   });
 
+        bool lightUniformPushed = false;
+        bool shadowUniformPushed = false;
         auto DrawCommand = [&](const MeshDrawCommand& command, bool isTransparentMode) {
             if (!command.mesh)
                 return;
@@ -1311,6 +1539,14 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             }
 
             SDL_BindGPUGraphicsPipeline(renderPass, activePipeline);
+            if ((!activeShader || activeShader->UsesDefaultFragment) && !lightUniformPushed) {
+                SDL_PushGPUFragmentUniformData(mCommandBuffer, 1, &lightUniform, sizeof(lightUniform));
+                lightUniformPushed = true;
+            }
+            if ((!activeShader || activeShader->UsesDefaultFragment) && !shadowUniformPushed) {
+                SDL_PushGPUFragmentUniformData(mCommandBuffer, 2, &shadowUniform, sizeof(shadowUniform));
+                shadowUniformPushed = true;
+            }
 
             Model3DUniformData modelUniform{};
             modelUniform.model = command.model;
@@ -1327,9 +1563,8 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             SDL_PushGPUVertexUniformData(mCommandBuffer, 1, &modelUniform, sizeof(modelUniform));
 
             FragmentShaderUserData fragmentUniform{};
-            fragmentUniform.sunDirectionEnabled = glm::vec4(lighting.sun.direction, lighting.sun.enabled ? 1.0f : 0.0f);
-            fragmentUniform.sunColourIntensity = glm::vec4(lighting.sun.colour, lighting.sun.intensity);
-            fragmentUniform.ambientColourIntensity = glm::vec4(lighting.ambient.colour, lighting.ambient.intensity);
+            fragmentUniform.ambientColourIntensity =
+                glm::vec4(lighting.ambient.colour, lighting.ambient.intensity);
             fragmentUniform.materialTint = activeShader ? activeShader->Tint * command.tint : command.tint;
             fragmentUniform.materialProps = glm::vec4(std::clamp(command.materialProps.x, 0.0f, 1.0f),
                                                       std::clamp(command.materialProps.y, 0.0f, 1.0f), 0.0f, 0.0f);
@@ -1355,7 +1590,8 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             }
             SDL_PushGPUFragmentUniformData(mCommandBuffer, 0, &fragmentUniform, sizeof(fragmentUniform));
 
-            const size_t baseSamplerCount = 4;
+            const size_t baseSamplerCount =
+                (!activeShader || activeShader->UsesDefaultFragment) ? 5 : 4;
             const size_t samplerCount = activeShader
                                             ? std::max<size_t>(baseSamplerCount, activeShader->FragmentSamplerCount)
                                             : baseSamplerCount;
@@ -1379,9 +1615,16 @@ namespace CE::Renderer::SDL_GPU_Renderer {
             bindings[3].sampler = (command.emissiontex && command.emissiontex->sampler)
                                     ? command.emissiontex->sampler
                                     : mWhiteSampler;
+            if (!activeShader || activeShader->UsesDefaultFragment) {
+                bindings[4].texture = shadowUniform.shadowParams.x > 0.5f ? mShadowTexture : mWhiteTex;
+                bindings[4].sampler = mWhiteSampler;
+            }
 
             if (activeShader) {
                 for (size_t slot = 0; slot < samplerCount && slot < activeShader->BoundTextures.size(); ++slot) {
+                    if (slot == 4 && activeShader->UsesDefaultFragment) {
+                        continue;
+                    }
                     Texture* texture = activeShader->BoundTextures[slot];
                     if (texture && texture->handle) {
                         auto* texData = static_cast<SDLGPUTexData*>(texture->handle);

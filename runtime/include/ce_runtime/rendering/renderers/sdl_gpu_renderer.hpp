@@ -148,6 +148,18 @@ namespace CE::Renderer::SDL_GPU_Renderer {
         glm::vec4 normalExists{0.0f};
     };
 
+    struct FragmentShaderLightingData {
+        glm::ivec4 lightCounts{0};
+        glm::vec4 directionalLightDirection[CE::Renderer::kMaxDirectionalLights]{};
+        glm::vec4 directionalLightColourIntensity[CE::Renderer::kMaxDirectionalLights]{};
+        glm::vec4 pointLightPositionRange[CE::Renderer::kMaxPointLights]{};
+        glm::vec4 pointLightColourIntensity[CE::Renderer::kMaxPointLights]{};
+        glm::vec4 spotLightPositionRange[CE::Renderer::kMaxSpotLights]{};
+        glm::vec4 spotLightDirectionInnerCutoff[CE::Renderer::kMaxSpotLights]{};
+        glm::vec4 spotLightColourIntensity[CE::Renderer::kMaxSpotLights]{};
+        glm::vec4 spotLightCutoffs[CE::Renderer::kMaxSpotLights]{};
+    };
+
     struct DeferredDeleteEntry {
         SDLGPUTexData* data = nullptr;
         SDL_GPUTexture* extraTexture = nullptr;
@@ -406,6 +418,7 @@ static_assert(sizeof(GPUVertex3D) == 52, "GPUVertex3D stride must be exactly 52 
         void BindShaderSamplers(SDL_GPUTexture* drawTexture, SDL_GPUSampler* drawSampler);
         int CreateDefault3DPipeline(SDL_Window* window);
         void DestroyDefault3DPipeline();
+        SDL_GPUGraphicsPipeline* CreateShadowPipeline(SDL_GPUShader* vertexShader) const;
         SDL_GPUGraphicsPipeline* Create3DGraphicsPipeline(SDL_Window* window, SDL_GPUShader* vertexShader,
                                                           SDL_GPUShader* fragmentShader, bool isSkybox = false,
                                                           bool isTransparent = false, bool isDoubleSided = false) const;
@@ -490,6 +503,7 @@ static_assert(sizeof(GPUVertex3D) == 52, "GPUVertex3D stride must be exactly 52 
         RendererBackend mBackend;
         bool mFrameActive = false;
         bool mWarnedOutsideFrame = false;
+        bool mWarnedLightLimit = false;
         bool m3DModeActive = false;
         bool m2DModeActive = false;
         CE::Common::FS::VFS::VFS* mVFS;
@@ -506,11 +520,15 @@ static_assert(sizeof(GPUVertex3D) == 52, "GPUVertex3D stride must be exactly 52 
         SDL_GPUShader* mDefault3DVertexShader = nullptr;
         SDL_GPUShader* mDefault3DFragmentShader = nullptr;
         SDL_GPUShader* mSkyboxFragmentShader = nullptr;
+        SDL_GPUGraphicsPipeline* mShadowPipeline = nullptr;
+        SDL_GPUShader* mShadowVertexShader = nullptr;
         SDLGPUMeshData* mSkyboxMesh = nullptr;
         SDL_GPUTexture* mSkyboxCubeTexture = nullptr;
         SDL_GPUSampler* mSkyboxCubeSampler = nullptr;
         std::array<SDL_GPUTexture*, 6> mSkyboxFaceHandles{};
         int mSkyboxCubeSize = 0;
+        SDL_GPUTexture* mShadowTexture = nullptr;
+        SDL_GPUTextureFormat mShadowDepthFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
         SDL_GPUTexture* mDepthTexture = nullptr;
         SDL_GPUTextureFormat mDepthFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
         int mDepthTextureWidth = 0;

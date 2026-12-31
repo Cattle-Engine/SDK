@@ -3,9 +3,11 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <SDL3/SDL.h>
 
+#include "ce_common/utils/slot_pool.hpp"
 #include "ce_runtime/common/fs/vfs.hpp"
 
 #include <glm/glm.hpp>
@@ -219,9 +221,36 @@ namespace CE::Renderer {
     struct DirectionalLight {
         bool enabled = true;
         glm::vec3 direction = glm::normalize(glm::vec3(-0.3f, -1.0f, -0.4f));
-        glm::vec3 colour = glm::vec3(1.0f, 0.98f, 0.92f);
+        glm::vec3 colour = glm::vec3(1.0f);
         float intensity = 1.0f;
     };
+
+    struct PointLight {
+        bool enabled = true;
+        glm::vec3 position{0.0f};
+        glm::vec3 colour{1.0f};
+        float intensity = 1.0f;
+        float range = 10.0f;
+    };
+
+    struct SpotLight {
+        bool enabled = true;
+        glm::vec3 position{0.0f};
+        glm::vec3 direction{0.0f, -1.0f, 0.0f};
+        glm::vec3 colour{1.0f};
+        float intensity = 1.0f;
+        float range = 10.0f;
+        float inner_cutoff = glm::cos(glm::radians(15.0f));
+        float outer_cutoff = glm::cos(glm::radians(25.0f));
+    };
+
+    CE_DECLARE_SLTPL_HANDLE(DirectionalLightHandle);
+    CE_DECLARE_SLTPL_HANDLE(PointLightHandle);
+    CE_DECLARE_SLTPL_HANDLE(SpotLightHandle);
+
+    inline constexpr std::size_t kMaxDirectionalLights = 500;
+    inline constexpr std::size_t kMaxPointLights = 500;
+    inline constexpr std::size_t kMaxSpotLights = 500;
 
     struct AmbientLight {
         glm::vec3 colour = glm::vec3(1.0f);
@@ -229,7 +258,10 @@ namespace CE::Renderer {
     };
 
     struct LightingState {
-        DirectionalLight sun{};
+        std::vector<DirectionalLight> directionalLights;
+        std::vector<PointLight> pointLights;
+        std::vector<SpotLight> spotLights;
+
         AmbientLight ambient{};
     };
 
@@ -249,6 +281,10 @@ namespace CE::Renderer {
 
     class IRenderer {
       public:
+        IRenderer() {
+            (void)mDirectionalLights.Emplace();
+        }
+
         virtual void PreWinInit() = 0;
 
         virtual int Init(SDL_Window* window, bool debug, GPUDeviceHandle gdevice) = 0;
@@ -408,36 +444,107 @@ namespace CE::Renderer {
             (void)batch;
         }
 
-        void SetLightingState(const LightingState& lighting) {
-            mLightingState = lighting;
+        [[nodiscard]] DirectionalLightHandle CreateDirectionalLight(const DirectionalLight& light = {}) {
+            return mDirectionalLights.Emplace(light);
         }
 
-        [[nodiscard]] const LightingState& GetLightingState() const {
-            return mLightingState;
+        [[nodiscard]] bool DestroyDirectionalLight(DirectionalLightHandle handle) {
+            return mDirectionalLights.Erase(handle);
+        }
+
+        [[nodiscard]] DirectionalLight* GetDirectionalLight(DirectionalLightHandle handle) {
+            return mDirectionalLights.Get(handle);
+        }
+
+        [[nodiscard]] const DirectionalLight* GetDirectionalLight(DirectionalLightHandle handle) const {
+            return mDirectionalLights.Get(handle);
+        }
+
+        [[nodiscard]] PointLightHandle CreatePointLight(const PointLight& light = {}) {
+            return mPointLights.Emplace(light);
+        }
+
+        [[nodiscard]] bool DestroyPointLight(PointLightHandle handle) {
+            return mPointLights.Erase(handle);
+        }
+
+        [[nodiscard]] PointLight* GetPointLight(PointLightHandle handle) {
+            return mPointLights.Get(handle);
+        }
+
+        [[nodiscard]] const PointLight* GetPointLight(PointLightHandle handle) const {
+            return mPointLights.Get(handle);
+        }
+
+        [[nodiscard]] SpotLightHandle CreateSpotLight(const SpotLight& light = {}) {
+            return mSpotLights.Emplace(light);
+        }
+
+        [[nodiscard]] bool DestroySpotLight(SpotLightHandle handle) {
+            return mSpotLights.Erase(handle);
+        }
+
+        [[nodiscard]] SpotLight* GetSpotLight(SpotLightHandle handle) {
+            return mSpotLights.Get(handle);
+        }
+
+        [[nodiscard]] const SpotLight* GetSpotLight(SpotLightHandle handle) const {
+            return mSpotLights.Get(handle);
+        }
+
+        void SetLightingState(const LightingState& lighting) {
+            mLightingState.ambient = lighting.ambient;
+            mDirectionalLights.Clear();
+            mPointLights.Clear();
+            mSpotLights.Clear();
+            for (const DirectionalLight& light : lighting.directionalLights) {
+                (void)mDirectionalLights.Emplace(light);
+            }
+            for (const PointLight& light : lighting.pointLights) {
+                (void)mPointLights.Emplace(light);
+            }
+            for (const SpotLight& light : lighting.spotLights) {
+                (void)mSpotLights.Emplace(light);
+            }
+        }
+
+        [[nodiscard]] LightingState GetLightingState() const {
+            LightingState lighting;
+            lighting.ambient = mLightingState.ambient;
+            mDirectionalLights.ForEach([&](DirectionalLightHandle, const DirectionalLight& light) {
+                lighting.directionalLights.push_back(light);
+            });
+            mPointLights.ForEach([&](PointLightHandle, const PointLight& light) {
+                lighting.pointLights.push_back(light);
+            });
+            mSpotLights.ForEach([&](SpotLightHandle, const SpotLight& light) {
+                lighting.spotLights.push_back(light);
+            });
+            return lighting;
         }
 
         void SetSunEnabled(bool enabled) {
-            mLightingState.sun.enabled = enabled;
+            GetOrCreateSunLight().enabled = enabled;
         }
 
         void SetSunDirection(const glm::vec3& direction) {
             if (glm::length(direction) > 0.0001f) {
-                mLightingState.sun.direction = glm::normalize(direction);
+                GetOrCreateSunLight().direction = glm::normalize(direction);
             }
         }
 
         void SetSunPosition(const glm::vec3& position) {
             if (glm::length(position) > 0.0001f) {
-                mLightingState.sun.direction = glm::normalize(-position);
+                GetOrCreateSunLight().direction = glm::normalize(-position);
             }
         }
 
         void SetSunTint(const glm::vec3& colour) {
-            mLightingState.sun.colour = colour;
+            GetOrCreateSunLight().colour = colour;
         }
 
         void SetSunIntensity(float intensity) {
-            mLightingState.sun.intensity = intensity;
+            GetOrCreateSunLight().intensity = intensity;
         }
 
         void SetAmbientLight(const glm::vec3& colour, float intensity) {
@@ -495,7 +602,23 @@ namespace CE::Renderer {
         virtual ~IRenderer() = default;
 
       protected:
+        DirectionalLight& GetOrCreateSunLight() {
+            DirectionalLight* firstLight = nullptr;
+            mDirectionalLights.ForEach([&](DirectionalLightHandle, DirectionalLight& light) {
+                if (!firstLight) {
+                    firstLight = &light;
+                }
+            });
+            if (firstLight) {
+                return *firstLight;
+            }
+            return *mDirectionalLights.Get(mDirectionalLights.Emplace());
+        }
+
         LightingState mLightingState{};
+        Utils::SlotPool<DirectionalLight, DirectionalLightHandleTag> mDirectionalLights;
+        Utils::SlotPool<PointLight, PointLightHandleTag> mPointLights;
+        Utils::SlotPool<SpotLight, SpotLightHandleTag> mSpotLights;
         Camera3D mCamera3DState{};
         CubeMap mSkyBoxState{};
 

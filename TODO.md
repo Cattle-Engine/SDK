@@ -94,6 +94,7 @@ List of bindings to do:
 - [X] Make ce_sdk use a SHA256 hash to verify a toolchain package
 - [X] For the angelscript compiler and attributes
     - [X] Documentation
+- [X] Multiple light support
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)
@@ -139,6 +140,7 @@ export int foo_func() {
 ```
 
 - [ ] LSP for the angelscript bits
+- [ ] New lighting stuff bindings for angelscript
 - [ ] Bind CursorManager to angelscript
 - [ ] When stopping all audio, add the ability to specify what catergories you want to stop. Also allow registeration of custom catergories as strings
 - [ ] Make an ACCS system/component that lowers the volume, the further the camera is away from it, seperate component for 3D/2D
@@ -158,7 +160,6 @@ export int foo_func() {
 - [ ] Make the animated textures thing be able to be used with materials
 - [ ] Bloom
 - [ ] Make glass materials actually work
-- [ ] Multiple light support
 - [ ] Basic 3D model bone support
 - [ ] 3D model animation support
 - [ ] AngelScript bindings for bones
