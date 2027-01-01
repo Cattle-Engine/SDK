@@ -5,8 +5,19 @@ RequiredCppHeaders:
   - "ce_runtime/common/core/game_state.hpp"
   - <string>
 
-Documentation: |
-  The signature required for a function subscribed is: ```const string& in state, const string& in event_name```
+Documentation:
+  Title: Game State
+  Description: |
+    Provides access to the runtime game-state manager. Scripts can change state,
+    emit state events, inspect the active state, and subscribe to state changes.
+
+    Subscription callbacks use `const string& in state, const string& in event_name`.
+  Category: Scripting
+  Subcategory: Game State
+  Tags: [game-state, state, events, subscription]
+  Order: 70
+  Since: "0.1.0"
+  Stability: Stable
 
 ASClassFunctions:
   - Name: ChangeState

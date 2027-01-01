@@ -7,6 +7,28 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Graphics::Render3D
 
+Documentation:
+  Title: 3D Rendering
+  Description: |
+    Provides functionality for drawing models and meshes, setting the skybox,
+    and controlling the 3D camera.
+
+    MeshData must be compiled into a Mesh with CompileMesh before it can be
+    drawn.
+  Category: Rendering
+  Subcategory: Rendering
+  Tags:
+    - graphics
+    - rendering
+    - 3d
+    - model
+    - mesh
+    - skybox
+    - camera
+  Order: 23
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: SetSkybox
     ReturnType: void
@@ -15,14 +37,24 @@ ASClassFunctions:
     Function: |
       mRuntime.mRenderer.SetSkyBox(arg0.mCubemap);
     Description: |
-      Sets a Cubemap to be a skybox. 
-      If a cubemap has NoTexture inside a face that face will just use the default clear colour
+      Sets a cubemap to be the skybox.
+
+      A face with NoTexture uses the clear colour instead.
+    Parameters:
+      skybox: |
+        The cubemap to use as the skybox.
 
   - Name: DrawModel
     ReturnType: void
     Signature: const Model& in model, const Transform3D& in transform
     CppSignature: const CE::Renderer::Resources::Model&, const CE::Renderer::Transform3D&
-    Description: Draws a model
+    Description: |
+      Draws a model using the given transform.
+    Parameters:
+      model: |
+        The model to draw.
+      transform: |
+        The transform to draw the model with.
     Class: mModelRenderer
     CppMethod: RenderModel
 
@@ -30,7 +62,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: Model& in model
     CppSignature: CE::Renderer::Resources::Model&
-    Description: Easily destroys a model in one call
+    Description: |
+      Destroys a model in one call.
+    Parameters:
+      model: |
+        The model to destroy.
     Class: mModelRenderer
     CppMethod: DestroyModel
 
@@ -39,7 +75,13 @@ ASClassFunctions:
     CppReturnType: CE::Renderer::Resources::Model
     Signature: const string& in model_path
     CppSignature: const std::string&
-    Description: Easily load a model (eg, gltf, fbx) from the VFS
+    Description: |
+      Loads a model, such as a glTF or FBX file, from the VFS.
+    Parameters:
+      model_path: |
+        The VFS path of the model file.
+    Returns: |
+      The loaded model.
     Class: m3DModelImporter
     CppMethod: ImportModel
     CallingConvention: Generic
@@ -48,7 +90,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: const Transform3D& in transform
     CppSignature: const CE::Renderer::Transform3D&
-    Description: Sets the 3D camera position, rotation and scale
+    Description: |
+      Sets the 3D camera's position, rotation, and scale.
+    Parameters:
+      transform: |
+        The transform to apply to the camera.
     Class: mRenderer
     CppMethod: ChangeCameraPos3D
 
@@ -56,7 +102,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: Camera3D& in camera
     CppSignature: CE::Renderer::Camera3D
-    Description: Sets the camera 3D and updates the position
+    Description: |
+      Sets the 3D camera and updates its position.
+    Parameters:
+      camera: |
+        The camera to use.
     Class: mRenderer
     CppMethod: SetCamera3D
 
@@ -65,7 +115,13 @@ ASClassFunctions:
     CppReturnType: CE::Renderer::Resources::MeshHandle
     Signature: MeshData& in mesh_data
     CppSignature: CE::Renderer::MeshData&
-    Description: Before you can draw a MeshData you must compile it into something the GPU understands
+    Description: |
+      Compiles MeshData into a Mesh that the GPU can draw.
+    Parameters:
+      mesh_data: |
+        The mesh data to compile.
+    Returns: |
+      A handle to the compiled mesh.
     Class: mGPUMeshManager
     CppMethod: CreateMeshHandle
     CallingConvention: Generic
@@ -74,7 +130,18 @@ ASClassFunctions:
     ReturnType: void
     Signature: const Mesh& in mesh, const Transform3D& in transform, const Material& in material, bool error_texture = false
     CppSignature: const CE::Renderer::Resources::MeshHandle&, const CE::Renderer::Transform3D&, const CE::Renderer::Resources::MaterialHandle&, bool
-    Description: Draws a mesh. If error_texture is set to true if material albedo is missing it uses the error texture
+    Description: |
+      Draws a compiled mesh using a transform and material.
+    Parameters:
+      mesh: |
+        The mesh to draw.
+      transform: |
+        The transform to draw the mesh with.
+      material: |
+        The material to draw the mesh with.
+      error_texture: |
+        Whether to use the error texture if the material's albedo is missing.
+        Defaults to false.
     Class: mGPUMeshManager
     CppMethod: DrawMeshHandle
 
@@ -82,7 +149,18 @@ ASClassFunctions:
     ReturnType: void
     Signature: const Mesh& in mesh, const Mat4& in transform, const Material& in material, bool error_texture = false
     CppSignature: const CE::Renderer::Resources::MeshHandle&, const glm::mat4&, const CE::Renderer::Resources::MaterialHandle&, bool
-    Description: Draws a mesh, using mat4 as its position. If error_texture is set to true if material albedo is missing it uses the error texture
+    Description: |
+      Draws a compiled mesh using a transformation matrix and material.
+    Parameters:
+      mesh: |
+        The mesh to draw.
+      transform: |
+        The transformation matrix to draw the mesh with.
+      material: |
+        The material to draw the mesh with.
+      error_texture: |
+        Whether to use the error texture if the material's albedo is missing.
+        Defaults to false.
     Class: mGPUMeshManager
     CppMethod: DrawMeshHandleMat4
 
@@ -90,6 +168,10 @@ ASClassFunctions:
     ReturnType: void
     Signature: const Mesh& in mesh
     CppSignature: const CE::Renderer::Resources::MeshHandle&
-    Description: Destroys a mesh
+    Description: |
+      Destroys a compiled mesh.
+    Parameters:
+      mesh: |
+        The mesh to destroy.
     Class: mGPUMeshManager
     CppMethod: DestroyMesh

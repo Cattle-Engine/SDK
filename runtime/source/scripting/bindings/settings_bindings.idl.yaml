@@ -1,5 +1,17 @@
 ASNamespace: CE::Settings
 
+Documentation:
+  Title: Settings
+  Description: |
+    Provides access to persisted engine settings and window configuration.
+    Scripts can load, reload, flush, and read or update typed setting values.
+  Category: Core
+  Subcategory: Settings
+  Tags: [settings, configuration, persistence, window]
+  Order: 13
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/settings.hpp"
 

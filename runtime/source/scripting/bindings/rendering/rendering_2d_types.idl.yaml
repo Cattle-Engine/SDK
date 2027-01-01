@@ -1,6 +1,17 @@
 RegistrationPriority: 89
 
 ASNamespace: CE::Graphics::Render2D
+Documentation:
+  Title: 2D Rendering Types
+  Description: |
+    Defines 2D rendering data types used with the renderer.
+  Category: Rendering
+  Subcategory: 2D Types
+  Tags: [rendering, 2d, camera, types]
+  Order: 26
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/rendering/renderer.hpp"
 

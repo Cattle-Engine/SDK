@@ -1,20 +1,49 @@
 RegistrationPriority: 100
 ASNamespace: CE::Window
 
-RequiredCppHeaders: 
+RequiredCppHeaders:
   - "ce_runtime/common/window.hpp"
+
+Documentation:
+  Title: Window Management
+  Description: |
+    Provides functionality for controlling and querying the application window.
+    This includes window visibility, minimisation, display modes, dimensions,
+    title, resizability, and window icons.
+  Category: Windowing
+  Subcategory: Windowing
+  Tags:
+    - window
+    - windowing
+    - display
+    - fullscreen
+    - resolution
+    - window-size
+    - window-title
+  Order: 20
+  Since: "0.1.0"
+  Stability: Stable
 
 ASEnums:
   - Name: WindowMode
     CppType: CE::Common::Window::WindowMode
+    Description: |
+      Specifies how the application window is displayed.
+
+      - Fullscreen: Uses the configured fullscreen resolution.
+      - Borderless: Uses the desktop resolution and occupies the desktop area.
+      - Windowed: Displays the application in a standard resizable or fixed-size window.
     Values:
-        - Fullscreen
-        - Borderless
-        - Windowed
+      - Fullscreen
+      - Borderless
+      - Windowed
 
 ASTypes:
   - Name: WindowSize
     CppType: CE::Common::Window::WindowSize
+    Description: |
+      Represents the dimensions of an application window.
+      Width and height are expressed in pixels.
     Flags:
       - Value
       - POD
@@ -24,10 +53,14 @@ ASTypes:
       - Type: int
         CppMember: w
         ASMember: w
+        Description: |
+          The width of the window in pixels.
 
       - Type: int
         CppMember: h
         ASMember: h
+        Description: |
+          The height of the window in pixels.
 
 ASClassFunctions:
   - Name: HideWindow
@@ -35,8 +68,15 @@ ASClassFunctions:
     Signature: bool hidden
     CppSignature: bool
     Description: |
-      Hides a window. This is different from minimising a window as it doesn't show a window icon on the taskbar,
-      as well as not displaying the window
+      Controls the visibility of the application window.
+
+      When hidden, the window is no longer displayed and its taskbar entry
+      is hidden. This differs from minimising the window, which retains
+      its taskbar entry.
+    Parameters:
+      hidden: |
+        Whether the application window should be hidden.
+        Set to true to hide the window or false to show it.
     Function: |
       mRuntime.mWindow.HideWindow(arg0);
 
@@ -44,7 +84,11 @@ ASClassFunctions:
     ReturnType: bool
     Signature: ""
     CppSignature: ""
-    Description: Returns true/false if the window is hidden or shown
+    Description: |
+      Returns whether the application window is currently hidden.
+      Returns true if the window is hidden, otherwise false.
+    Returns: |
+      true if the window is hidden; otherwise false.
     Function: |
       return mRuntime.mWindow.IsHidden();
 
@@ -53,7 +97,13 @@ ASClassFunctions:
     Signature: bool hidden
     CppSignature: bool
     Description: |
-      Minimises a window. Unlike hiding a window this still shows an icon for the window on the taskbar
+      Controls whether the application window is minimised.
+
+      Unlike hiding the window, minimising retains its taskbar entry.
+    Parameters:
+      hidden: |
+        Whether the application window should be minimised.
+        Set to true to minimise the window or false to restore it.
     Function: |
       mRuntime.mWindow.MinimiseWindow(arg0);
 
@@ -61,7 +111,10 @@ ASClassFunctions:
     ReturnType: bool
     Signature: ""
     CppSignature: ""
-    Description: Returns true/false if a window is minimised or shown
+    Description: |
+      Returns whether the application window is currently minimised.
+    Returns: |
+      true if the window is minimised; otherwise false.
     Function: |
       return mRuntime.mWindow.IsMinimised();
 
@@ -70,41 +123,80 @@ ASClassFunctions:
     Signature: WindowMode mode
     CppSignature: CE::Common::Window::WindowMode
     Description: |
-      Sets the window mode. On Fullscreen and Windowed this will always follow user defined resolutions.
-      On Borderless windows it uses the desktop resolution and the renderer will use the desktop resolutions.
-      This will be updated so when SetWindowMode is called it will automatically set the renderer resolution to the
-      window resolution.
+      Changes the display mode of the application window.
+
+      Available modes:
+
+      - Fullscreen: Uses the configured fullscreen resolution.
+      - Borderless: Uses the desktop resolution and occupies the desktop area.
+      - Windowed: Uses the configured windowed resolution.
+
+      Changing the window mode does not necessarily change the renderer's
+      internal render resolution. Use CE::Graphics::SetRenderResolution
+      to configure the render resolution independently.
+    Parameters:
+      mode: |
+        The display mode to apply to the application window.
+    Returns: |
+      true if the requested window mode was successfully applied; otherwise false.
     Function: |
-      return  mRuntime.mWindow.SetWindowMode(arg0);
+      return mRuntime.mWindow.SetWindowMode(arg0);
 
   - Name: GetWindowMode
     ReturnType: WindowMode
     CppReturnType: CE::Common::Window::WindowMode
     CppSignature: ""
     Signature: ""
-    Description: Returns the current window mode
+    Description: |
+      Returns the current display mode of the application window.
+    Returns: |
+      The current window display mode.
     Function: |
       return mRuntime.mWindow.GetWindowMode();
 
   - Name: SetWindowSize
     ReturnType: bool
-    Signature: WindowSize, WindowMode
+    Signature: WindowSize size, WindowMode mode
     CppSignature: CE::Common::Window::WindowSize, CE::Common::Window::WindowMode
     CallingConvention: Generic
     Description: |
-      Sets the window size for a specified window mode.
-      NOTE: This does NOT, change the render resolution (eg the window is 1280x720 and is resized to 1920x1080 the renderer will render at 1280x720)
-      To set the render resolution do CE::Graphics::SetRenderResolution
+      Sets the configured dimensions for the specified window mode.
+
+      The supplied dimensions determine the window size associated with
+      that mode. This function does not change the renderer's internal
+      render resolution.
+
+      For example, changing the window dimensions from 1280x720 to
+      1920x1080 does not automatically cause the renderer to render
+      at 1920x1080.
+
+      Use CE::Graphics::SetRenderResolution to change the render resolution.
+    Parameters:
+      size: |
+        The desired window dimensions, expressed in pixels.
+      mode: |
+        The window mode whose configured dimensions should be changed.
+    Returns: |
+      true if the requested window size was successfully set; otherwise false.
     Function: |
       return mRuntime.mWindow.SetWindowSize(arg0, arg1);
 
-  - Name: GetWindowSize 
+  - Name: GetWindowSize
     ReturnType: WindowSize
     CppReturnType: CE::Common::Window::WindowSize
     Signature: WindowMode mode
     CppSignature: CE::Common::Window::WindowMode
     CallingConvention: Generic
-    Description: Gets the window size for the specficied window mode
+    Description: |
+      Returns the configured window dimensions for the specified display mode.
+
+      The returned dimensions represent the window size, not necessarily
+      the renderer's internal render resolution.
+    Parameters:
+      mode: |
+        The window mode whose configured dimensions should be retrieved.
+    Returns: |
+      The configured width and height for the specified window mode.
     Function: |
       return mRuntime.mWindow.GetWindowSize(arg0);
 
@@ -112,7 +204,14 @@ ASClassFunctions:
     ReturnType: void
     Signature: string title
     CppSignature: std::string title
-    Description: Sets the window title
+    Description: |
+      Sets the title displayed by the application window.
+
+      The title is typically displayed in the window's title bar and may
+      also be used by the operating system when identifying the window.
+    Parameters:
+      title: |
+        The new title to display in the application window.
     Function: |
       mRuntime.mWindow.SetWindowTitle(arg0);
 
@@ -121,7 +220,11 @@ ASClassFunctions:
     CppReturnType: std::string
     CppSignature: ""
     Signature: ""
-    Description: Gets the current window title, if no title it returns ""
+    Description: |
+      Returns the current title of the application window.
+      If no title has been set, an empty string is returned.
+    Returns: |
+      The current application window title, or an empty string if no title is set.
     Function: |
       return mRuntime.mWindow.GetWindowTitle();
 
@@ -129,7 +232,14 @@ ASClassFunctions:
     ReturnType: void
     Signature: bool resizable
     CppSignature: bool
-    Description: Sets the window to be resizable or not resizable
+    Description: |
+      Enables or disables user-controlled resizing of the application window.
+
+      When disabled, users cannot manually change the window dimensions
+      through the operating system's window controls.
+    Parameters:
+      resizable: |
+        Whether the application window should allow user-controlled resizing.
     Function: |
       mRuntime.mWindow.SetWindowResizable(arg0);
 
@@ -137,7 +247,11 @@ ASClassFunctions:
     ReturnType: bool
     Signature: ""
     CppSignature: ""
-    Description: Returns true/false if the window is resizable or not
+    Description: |
+      Returns whether the application window currently allows
+      user-controlled resizing.
+    Returns: |
+      true if the window is resizable; otherwise false.
     Function: |
       return mRuntime.mWindow.IsWindowResizable();
 
@@ -145,6 +259,15 @@ ASClassFunctions:
     ReturnType: bool
     Signature: string path
     CppSignature: std::string
-    Description: Sets the window icon
+    Description: |
+      Sets the application window icon using the image at the specified path.
+
+      The icon may be displayed by the operating system in the window title bar,
+      taskbar, or other window-management interfaces.
+    Parameters:
+      path: |
+        The path to the image that should be used as the application window icon.
+    Returns: |
+      true if the window icon was successfully applied; otherwise false.
     Function: |
       return mRuntime.mWindow.SetWindowIcon(arg0);

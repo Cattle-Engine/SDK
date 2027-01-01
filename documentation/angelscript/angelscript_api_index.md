@@ -1,18 +1,41 @@
 # AngelScript API Index
 
-- [accs](accs.md)
+## Audio
+
 - [audio_functions](audio_functions.md)
 - [audio_types](audio_types.md)
-- [game_state](game_state.md)
-- [hasher](hasher.md)
-- [imgui](imgui.md)
+
+## Core
+
+- [instance_bindings](instance_bindings.md)
+- [rendering_types](rendering_types.md)
+- [settings_bindings](settings_bindings.md)
+
+## Data
+
+- [tdf](tdf.md)
+
+## ECS
+
+- [accs](accs.md)
+
+## Filesystem
+
+- [vfs](vfs.md)
+
+## Input
+
 - [input_binder](input_binder.md)
 - [input_keyboard](input_keyboard.md)
 - [input_mouse](input_mouse.md)
 - [input_text_input](input_text_input.md)
-- [instance_bindings](instance_bindings.md)
-- [math](math.md)
-- [performance_bindings](performance_bindings.md)
+
+## Performance
+
+- [timing_bindings](timing_bindings.md)
+
+## Rendering
+
 - [rendering_2d](rendering_2d.md)
 - [rendering_2d_animated_textures](rendering_2d_animated_textures.md)
 - [rendering_2d_fonts](rendering_2d_fonts.md)
@@ -22,9 +45,21 @@
 - [rendering_3d_types](rendering_3d_types.md)
 - [rendering_general](rendering_general.md)
 - [rendering_resources](rendering_resources.md)
-- [rendering_types](rendering_types.md)
+
+## Scripting
+
+- [game_state](game_state.md)
 - [script_logging](script_logging.md)
-- [settings_bindings](settings_bindings.md)
-- [tdf](tdf.md)
-- [vfs](vfs.md)
+
+## UI
+
+- [imgui](imgui.md)
+
+## Utilities
+
+- [hasher](hasher.md)
+- [math](math.md)
+
+## Windowing
+
 - [window](window.md)

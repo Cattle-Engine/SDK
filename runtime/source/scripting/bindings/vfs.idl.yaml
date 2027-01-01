@@ -2,9 +2,17 @@ RegistrationPriority: 100
 
 ASNamespace: CE::VFS
 
-Documentation: |
-  Provides access to the instance's virtual file system. All paths are virtual paths
-  and resolve through the mounts configured by the engine. File handles are scoped.
+Documentation:
+  Title: Virtual File System
+  Description: |
+    Provides access to the instance's virtual file system. All paths are virtual
+    paths and resolve through mounts configured by the engine. File handles are scoped.
+  Category: Filesystem
+  Subcategory: VFS
+  Tags: [vfs, filesystem, files, io, mounts]
+  Order: 60
+  Since: "0.1.0"
+  Stability: Stable
 
 RequiredCppHeaders:
   - "ce_runtime/common/fs/vfs.hpp"

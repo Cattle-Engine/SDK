@@ -1,3 +1,28 @@
+---
+title: 3D Rendering
+category: Rendering
+subcategory: Rendering
+tags:
+- graphics
+- rendering
+- 3d
+- model
+- mesh
+- skybox
+- camera
+order: 23
+since: 0.1.0
+stability: Stable
+---
+
+# Description
+Provides functionality for drawing models and meshes, setting the skybox,
+and controlling the 3D camera.
+
+MeshData must be compiled into a Mesh with CompileMesh before it can be
+drawn.
+
+
 # CE::Graphics::Render3D
 
 Registration priority: `89`
@@ -11,8 +36,14 @@ Signature:
 const Cubemap& in skybox
 ```
 
-Sets a Cubemap to be a skybox. 
-If a cubemap has NoTexture inside a face that face will just use the default clear colour
+Sets a cubemap to be the skybox.
+
+A face with NoTexture uses the clear colour instead.
+
+**Parameters:**
+
+- `skybox`: The cubemap to use as the skybox.
+
 
 ### DrawModel
 Return type: `void`
@@ -22,7 +53,14 @@ Signature:
 const Model& in model, const Transform3D& in transform
 ```
 
-Draws a model
+Draws a model using the given transform.
+
+**Parameters:**
+
+- `model`: The model to draw.
+
+- `transform`: The transform to draw the model with.
+
 
 ### DestroyModel
 Return type: `void`
@@ -32,7 +70,12 @@ Signature:
 Model& in model
 ```
 
-Easily destroys a model in one call
+Destroys a model in one call.
+
+**Parameters:**
+
+- `model`: The model to destroy.
+
 
 ### LoadModel
 Return type: `Model`
@@ -42,7 +85,17 @@ Signature:
 const string& in model_path
 ```
 
-Easily load a model (eg, gltf, fbx) from the VFS
+Loads a model, such as a glTF or FBX file, from the VFS.
+
+**Parameters:**
+
+- `model_path`: The VFS path of the model file.
+
+
+**Returns:**
+
+The loaded model.
+
 
 ### Set3DCameraPos
 Return type: `void`
@@ -52,7 +105,12 @@ Signature:
 const Transform3D& in transform
 ```
 
-Sets the 3D camera position, rotation and scale
+Sets the 3D camera's position, rotation, and scale.
+
+**Parameters:**
+
+- `transform`: The transform to apply to the camera.
+
 
 ### SetCamera3D
 Return type: `void`
@@ -62,7 +120,12 @@ Signature:
 Camera3D& in camera
 ```
 
-Sets the camera 3D and updates the position
+Sets the 3D camera and updates its position.
+
+**Parameters:**
+
+- `camera`: The camera to use.
+
 
 ### CompileMesh
 Return type: `Mesh`
@@ -72,7 +135,17 @@ Signature:
 MeshData& in mesh_data
 ```
 
-Before you can draw a MeshData you must compile it into something the GPU understands
+Compiles MeshData into a Mesh that the GPU can draw.
+
+**Parameters:**
+
+- `mesh_data`: The mesh data to compile.
+
+
+**Returns:**
+
+A handle to the compiled mesh.
+
 
 ### DrawMesh
 Return type: `void`
@@ -82,7 +155,19 @@ Signature:
 const Mesh& in mesh, const Transform3D& in transform, const Material& in material, bool error_texture = false
 ```
 
-Draws a mesh. If error_texture is set to true if material albedo is missing it uses the error texture
+Draws a compiled mesh using a transform and material.
+
+**Parameters:**
+
+- `mesh`: The mesh to draw.
+
+- `transform`: The transform to draw the mesh with.
+
+- `material`: The material to draw the mesh with.
+
+- `error_texture`: Whether to use the error texture if the material's albedo is missing.
+Defaults to false.
+
 
 ### DrawMesh
 Return type: `void`
@@ -92,7 +177,19 @@ Signature:
 const Mesh& in mesh, const Mat4& in transform, const Material& in material, bool error_texture = false
 ```
 
-Draws a mesh, using mat4 as its position. If error_texture is set to true if material albedo is missing it uses the error texture
+Draws a compiled mesh using a transformation matrix and material.
+
+**Parameters:**
+
+- `mesh`: The mesh to draw.
+
+- `transform`: The transformation matrix to draw the mesh with.
+
+- `material`: The material to draw the mesh with.
+
+- `error_texture`: Whether to use the error texture if the material's albedo is missing.
+Defaults to false.
+
 
 ### DestroyMesh
 Return type: `void`
@@ -102,4 +199,8 @@ Signature:
 const Mesh& in mesh
 ```
 
-Destroys a mesh
+Destroys a compiled mesh.
+
+**Parameters:**
+
+- `mesh`: The mesh to destroy.

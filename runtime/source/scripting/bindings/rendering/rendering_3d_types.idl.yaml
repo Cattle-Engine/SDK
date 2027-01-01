@@ -1,6 +1,18 @@
 RegistrationPriority: 90
 ASNamespace: CE::Graphics::Render3D
 
+Documentation:
+  Title: 3D Rendering Types
+  Description: |
+    Defines 3D camera, cubemap, model, mesh node, and model instance types used
+    throughout the 3D renderer.
+  Category: Rendering
+  Subcategory: 3D Types
+  Tags: [rendering, 3d, camera, cubemap, model, mesh, types]
+  Order: 27
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders: 
   - "ce_runtime/scripting/bindings/as_cubemap.hpp"
   - "ce_runtime/scripting/bindings/stl_vector_binder.hpp"

@@ -1,5 +1,21 @@
 RegistrationPriority: 100
-ASNamespace: CE::Performance
+ASNamespace: CE::Timing
+
+Documentation:
+  Title: Frame Timing
+  Description: |
+    Provides access to frame timing infomation, including frame rate,
+    delta time, and frame duration
+  Category: Performance
+  Subcategory: Timing
+  Since: 0.1.0
+  Tags: 
+    - timing
+    - frame
+    - fps
+    - delta-time
+  Order: 10
+  Stability: Stable
 
 RequiredCppHeaders:
   - "ce_runtime/instance.hpp"

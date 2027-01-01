@@ -1,5 +1,17 @@
 ASNamespace: CE::Graphics::Render3D::Primitives
 
+Documentation:
+  Title: 3D Primitive Models
+  Description: |
+    Creates common primitive mesh data for cubes, planes, spheres, capsules,
+    cylinders, toruses, cones, and other mesh helpers.
+  Category: Rendering
+  Subcategory: 3D Primitives
+  Tags: [rendering, 3d, primitives, mesh, model]
+  Order: 28
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/rendering/common/primitives_3d.hpp"
   - "ce_runtime/rendering/renderer.hpp"

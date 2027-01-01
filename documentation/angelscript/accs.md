@@ -1,3 +1,24 @@
+---
+title: Actor Component System
+category: ECS
+subcategory: Actor Components
+tags:
+- actor
+- component
+- system
+- ecs
+- transform
+- serialization
+order: 10
+since: 0.1.0
+stability: Stable
+---
+
+# Description
+Provides the Cattle Engine actor-component-system types used for registering
+components and systems and for organizing ECS frame updates.
+
+
 # CE::ACCS
 
 Registration priority: `10`
@@ -7,14 +28,18 @@ C++ type: `CE::ACCS::ActorHandle`
 
 Flags: `Value`, `POD`, `AppClass`, `AppClassAllInts`
 
-No description given
+Stable handle that identifies an actor and distinguishes reused actor slots.
 
 ### Properties
 #### index
 Type: `uint`
 
+The index property of type `uint`.
+
 #### generation
 Type: `uint`
+
+The generation property of type `uint`.
 
 ### Methods
 #### IsValid
@@ -22,7 +47,11 @@ Return type: `bool`
 
 Const method
 
-No description given
+Returns whether valid.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 
 ## ComponentID
@@ -30,14 +59,18 @@ C++ type: `CE::ACCS::ComponentID`
 
 Flags: `Value`, `POD`, `AppClass`, `AppClassAllInts`
 
-No description given
+The `ComponentID` value type.
 
 ### Properties
 #### index
 Type: `uint`
 
+The index property of type `uint`.
+
 #### generation
 Type: `uint`
+
+The generation property of type `uint`.
 
 ### Methods
 #### IsValid
@@ -45,7 +78,11 @@ Return type: `bool`
 
 Const method
 
-No description given
+Returns whether valid.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 
 ## Transform
@@ -53,14 +90,18 @@ C++ type: `CE::ACCS::Components::Transform`
 
 Flags: `Reference`, `NoCount`
 
-No description given
+The `Transform` value type.
 
 ### Properties
 #### transform_3d
 Type: `Transform3D`
 
+The transform 3d property of type `Transform3D`.
+
 #### transform_2d
 Type: `Transform2D`
+
+The transform 2d property of type `Transform2D`.
 
 
 ## CE::ACCS
@@ -68,33 +109,31 @@ Type: `Transform2D`
 ### FrameUpdateType
 C++ type: `CE::ACCS::FrameUpdateType`
 
-No description given
+Identifies the engine phase in which an ECS system is updated.
 
-Values:
-
-- `None`
-- `Logic`
-- `Render2D`
-- `Render3D`
-- `ImGui`
+#### Values
+- `None`: The None value.
+- `Logic`: The Logic value.
+- `Render2D`: The Render2 D value.
+- `Render3D`: The Render3 D value.
+- `ImGui`: The Im Gui value.
 
 ### LoadResult
 C++ type: `CE::ACCS::LoadResult`
 
-No description given
+Result of loading a serialized actor or component.
 
-Values:
-
-- `Ok`
-- `Partial`
-- `Failed`
+#### Values
+- `Ok`: The Ok value.
+- `Partial`: The Partial value.
+- `Failed`: The Failed value.
 
 ## Interfaces
 ### IComponent
-No description given
+Provides the interface binding.
 
 ### ISystem
-No description given
+Returns whether stem.
 
 #### Methods
 ```angelscript
@@ -105,7 +144,11 @@ void Update(float dt, FrameUpdateType phase)
 ### CreateActor
 Return type: `ActorHandle`
 
-No description given
+Creates actor.
+
+**Returns:**
+
+The newly created create actor.
 
 ### DestroyActor
 Return type: `bool`
@@ -115,7 +158,15 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Destroys actor.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### IsActorAlive
 Return type: `bool`
@@ -125,12 +176,24 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Returns whether actor alive.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 ### GetActors
 Return type: `array<ActorHandle>@`
 
-No description given
+Returns the actors.
+
+**Returns:**
+
+The requested actors.
 
 ### SetActorName
 Return type: `bool`
@@ -140,7 +203,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Sets the actor name.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### GetActorName
 Return type: `string`
@@ -150,7 +221,15 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Returns the actor name.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested actor name.
 
 ### SetActorActive
 Return type: `bool`
@@ -160,7 +239,15 @@ Signature:
 const ActorHandle &in, bool
 ```
 
-No description given
+Sets the actor active.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### IsActorActive
 Return type: `bool`
@@ -170,7 +257,15 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Returns whether actor active.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 ### AddActorTag
 Return type: `bool`
@@ -180,7 +275,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Adds actor tag.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### RemoveActorTag
 Return type: `bool`
@@ -190,7 +293,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Removes actor tag.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### HasActorTag
 Return type: `bool`
@@ -200,7 +311,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Returns the has actor tag.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+True when the value exists; otherwise false.
 
 ### GetActorTags
 Return type: `array<string>@`
@@ -210,7 +329,15 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Returns the actor tags.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested actor tags.
 
 ### RegisterComponent
 Return type: `bool`
@@ -220,7 +347,16 @@ Signature:
 const string &in name, IComponent@ component
 ```
 
-No description given
+Returns the register component.
+
+**Parameters:**
+
+- `name`: The name value.
+- `component`: The component value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### AddComponent
 Return type: `ComponentID`
@@ -230,7 +366,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Adds component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `ComponentID` value.
 
 ### AddComponent
 Return type: `ComponentID`
@@ -240,7 +384,15 @@ Signature:
 const ActorHandle &in, IComponent@
 ```
 
-No description given
+Adds component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `ComponentID` value.
 
 ### HasComponent
 Return type: `bool`
@@ -250,7 +402,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Returns the has component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+True when the value exists; otherwise false.
 
 ### HasComponent
 Return type: `bool`
@@ -260,7 +420,15 @@ Signature:
 const ComponentID &in
 ```
 
-No description given
+Returns the has component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+True when the value exists; otherwise false.
 
 ### RemoveComponent
 Return type: `bool`
@@ -270,7 +438,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Removes component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### RemoveComponent
 Return type: `bool`
@@ -280,7 +456,15 @@ Signature:
 const ComponentID &in
 ```
 
-No description given
+Removes component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### GetComponent
 Return type: `ref`
@@ -290,7 +474,15 @@ Signature:
 const ActorHandle &in, const string &in
 ```
 
-No description given
+Returns the component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested component.
 
 ### GetComponent
 Return type: `ref`
@@ -300,7 +492,15 @@ Signature:
 const ComponentID &in
 ```
 
-No description given
+Returns the component.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested component.
 
 ### GetComponentName
 Return type: `string`
@@ -310,7 +510,15 @@ Signature:
 const ComponentID &in
 ```
 
-No description given
+Returns the component name.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested component name.
 
 ### GetComponents
 Return type: `array<ComponentID>@`
@@ -320,7 +528,15 @@ Signature:
 const ActorHandle &in
 ```
 
-No description given
+Returns the components.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The requested components.
 
 ### SaveWorld
 Return type: `bool`
@@ -330,7 +546,15 @@ Signature:
 const string &in
 ```
 
-No description given
+Returns the save world.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### LoadWorld
 Return type: `LoadResult`
@@ -340,7 +564,15 @@ Signature:
 const string &in
 ```
 
-No description given
+Loads world.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The newly loaded load world.
 
 ### RegisterSystem
 Return type: `void`
@@ -350,4 +582,4 @@ Signature:
 FrameUpdateType, ISystem@
 ```
 
-No description given
+Performs the register system operation.

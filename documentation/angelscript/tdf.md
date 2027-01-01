@@ -1,6 +1,22 @@
+---
+title: Typed Data Files
+category: Data
+subcategory: TDF
+tags:
+- tdf
+- data
+- serialization
+- config
+- bytes
+- json-like
+order: 61
+since: 0.1.0
+stability: Stable
+---
+
 # Description
-TDF is CE's typed data-file format. A TDF value can contain a primitive, bytes, an
-object, or a uniform array.
+TDF is Cattle Engine's typed data-file format. A TDF value can contain a
+primitive, bytes, an object, or a uniform array.
 
 
 # CE
@@ -27,7 +43,7 @@ Signature:
 bool value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -35,7 +51,7 @@ Signature:
 int value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -43,7 +59,7 @@ Signature:
 uint value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -51,7 +67,7 @@ Signature:
 int64 value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -59,7 +75,7 @@ Signature:
 uint64 value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -67,7 +83,7 @@ Signature:
 float value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -75,7 +91,7 @@ Signature:
 double value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -83,7 +99,7 @@ Signature:
 const string& in value
 ```
 
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -91,7 +107,7 @@ Signature:
 array<uint8>@ value
 ```
 
-No description given
+Constructs a new value.
 
 ### Methods
 #### Type
@@ -99,110 +115,174 @@ Return type: `TDFValueType`
 
 Const method
 
-No description given
+Returns the type.
+
+**Returns:**
+
+The resulting `TDFValueType` value.
 
 #### IsNull
 Return type: `bool`
 
 Const method
 
-No description given
+Returns whether null.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 #### IsObject
 Return type: `bool`
 
 Const method
 
-No description given
+Returns whether object.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 #### IsArray
 Return type: `bool`
 
 Const method
 
-No description given
+Returns whether array.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 #### IsString
 Return type: `bool`
 
 Const method
 
-No description given
+Returns whether string.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 #### IsBool
 Return type: `bool`
 
 Const method
 
-No description given
+Returns whether bool.
+
+**Returns:**
+
+True when the condition is met; otherwise false.
 
 #### Size
 Return type: `uint64`
 
-No description given
+Returns the size.
+
+**Returns:**
+
+The resulting `uint64` value.
 
 #### Empty
 Return type: `bool`
 
 Const method
 
-No description given
+Returns the empty.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### GetBool
 Return type: `bool`
 
 Const method
 
-No description given
+Returns the bool.
+
+**Returns:**
+
+The requested bool.
 
 #### GetInt
 Return type: `int`
 
 Const method
 
-No description given
+Returns the int.
+
+**Returns:**
+
+The requested int.
 
 #### GetUInt
 Return type: `uint`
 
 Const method
 
-No description given
+Returns the uint.
+
+**Returns:**
+
+The requested uint.
 
 #### GetInt64
 Return type: `int64`
 
 Const method
 
-No description given
+Returns the int64.
+
+**Returns:**
+
+The requested int64.
 
 #### GetUInt64
 Return type: `uint64`
 
 Const method
 
-No description given
+Returns the uint64.
+
+**Returns:**
+
+The requested uint64.
 
 #### GetFloat
 Return type: `float`
 
 Const method
 
-No description given
+Returns the float.
+
+**Returns:**
+
+The requested float.
 
 #### GetDouble
 Return type: `double`
 
 Const method
 
-No description given
+Returns the double.
+
+**Returns:**
+
+The requested double.
 
 #### GetString
 Return type: `string`
 
 Const method
 
-No description given
+Returns the string.
+
+**Returns:**
+
+The requested string.
 
 #### Find
 Return type: `TDF`
@@ -214,7 +294,15 @@ const string& in key
 
 Const method
 
-No description given
+Returns the find.
+
+**Parameters:**
+
+- `key`: The key value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 #### FindPath
 Return type: `TDF`
@@ -226,14 +314,27 @@ const string& in path, int separator = 47
 
 Const method
 
-No description given
+Returns the find path.
+
+**Parameters:**
+
+- `path`: The path value.
+- `separator`: The separator value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 #### ToBytes
 Return type: `array<uint8>@`
 
 Const method
 
-No description given
+Returns the to bytes.
+
+**Returns:**
+
+The resulting `array<uint8>@` value.
 
 #### TryGet
 Return type: `bool`
@@ -245,7 +346,15 @@ bool &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -257,7 +366,15 @@ int &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -269,7 +386,15 @@ uint &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -281,7 +406,15 @@ int64 &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -293,7 +426,15 @@ uint64 &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -305,7 +446,15 @@ float &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -317,7 +466,15 @@ double &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -329,7 +486,15 @@ string &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### TryGet
 Return type: `bool`
@@ -341,7 +506,15 @@ array<uint8>@ &out value
 
 Const method
 
-No description given
+Returns the try get.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### Value
 Return type: `bool`
@@ -353,7 +526,16 @@ const string& in key, bool fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### Value
 Return type: `int`
@@ -365,7 +547,16 @@ const string& in key, int fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `int` value.
 
 #### Value
 Return type: `uint`
@@ -377,7 +568,16 @@ const string& in key, uint fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `uint` value.
 
 #### Value
 Return type: `int64`
@@ -389,7 +589,16 @@ const string& in key, int64 fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `int64` value.
 
 #### Value
 Return type: `uint64`
@@ -401,7 +610,16 @@ const string& in key, uint64 fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `uint64` value.
 
 #### Value
 Return type: `float`
@@ -413,7 +631,16 @@ const string& in key, float fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `float` value.
 
 #### Value
 Return type: `double`
@@ -425,7 +652,16 @@ const string& in key, double fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `double` value.
 
 #### Value
 Return type: `string`
@@ -437,7 +673,16 @@ const string& in key, const string& in fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `string` value.
 
 #### Value
 Return type: `array<uint8>@`
@@ -449,7 +694,16 @@ const string& in key, array<uint8>@ fallback
 
 Const method
 
-No description given
+Returns the value.
+
+**Parameters:**
+
+- `key`: The key value.
+- `fallback`: The fallback value.
+
+**Returns:**
+
+The resulting `array<uint8>@` value.
 
 #### At
 Return type: `TDF&`
@@ -459,7 +713,15 @@ Signature:
 const string& in key
 ```
 
-No description given
+Returns the at.
+
+**Parameters:**
+
+- `key`: The key value.
+
+**Returns:**
+
+The resulting `TDF&` value.
 
 #### At
 Return type: `TDF&`
@@ -469,7 +731,15 @@ Signature:
 uint64 index
 ```
 
-No description given
+Returns the at.
+
+**Parameters:**
+
+- `index`: The index value.
+
+**Returns:**
+
+The resulting `TDF&` value.
 
 #### Contains
 Return type: `bool`
@@ -481,7 +751,15 @@ const string& in key
 
 Const method
 
-No description given
+Returns the contains.
+
+**Parameters:**
+
+- `key`: The key value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### Erase
 Return type: `bool`
@@ -491,7 +769,15 @@ Signature:
 const string& in key
 ```
 
-No description given
+Returns the erase.
+
+**Parameters:**
+
+- `key`: The key value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 #### Erase
 Return type: `void`
@@ -501,7 +787,11 @@ Signature:
 uint64 index
 ```
 
-No description given
+Performs the erase operation.
+
+**Parameters:**
+
+- `index`: The index value.
 
 #### PushBack
 Return type: `void`
@@ -511,7 +801,11 @@ Signature:
 TDF value
 ```
 
-No description given
+Performs the push back operation.
+
+**Parameters:**
+
+- `value`: The value value.
 
 #### HasPath
 Return type: `bool`
@@ -523,7 +817,16 @@ const string& in path, int separator = 47
 
 Const method
 
-No description given
+Returns the has path.
+
+**Parameters:**
+
+- `path`: The path value.
+- `separator`: The separator value.
+
+**Returns:**
+
+True when the value exists; otherwise false.
 
 #### SetPath
 Return type: `TDF&`
@@ -533,7 +836,17 @@ Signature:
 const string& in path, TDF value, int separator = 47
 ```
 
-No description given
+Sets the path.
+
+**Parameters:**
+
+- `path`: The path value.
+- `value`: The value value.
+- `separator`: The separator value.
+
+**Returns:**
+
+The resulting `TDF&` value.
 
 #### ErasePath
 Return type: `bool`
@@ -543,7 +856,16 @@ Signature:
 const string& in path, int separator = 47
 ```
 
-No description given
+Returns the erase path.
+
+**Parameters:**
+
+- `path`: The path value.
+- `separator`: The separator value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### Operators
 #### =
@@ -554,7 +876,7 @@ Signature:
 const TDF& in other
 ```
 
-No description given
+Implements the `=` operator.
 
 #### []
 Return type: `TDF&`
@@ -564,7 +886,7 @@ Signature:
 const string& in key
 ```
 
-No description given
+Implements the `[]` operator.
 
 #### []
 Return type: `TDF&`
@@ -574,7 +896,7 @@ Signature:
 uint64 index
 ```
 
-No description given
+Implements the `[]` operator.
 
 #### ==
 Return type: `bool`
@@ -584,14 +906,18 @@ Signature:
 const TDF& in other
 ```
 
-No description given
+Implements the `==` operator.
 
 
 ## Functions
 ### MakeNull
 Return type: `TDF`
 
-No description given
+Returns the make null.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeBool
 Return type: `TDF`
@@ -601,7 +927,15 @@ Signature:
 bool value
 ```
 
-No description given
+Returns the make bool.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeInt
 Return type: `TDF`
@@ -611,7 +945,15 @@ Signature:
 int value
 ```
 
-No description given
+Returns the make int.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeUInt
 Return type: `TDF`
@@ -621,7 +963,15 @@ Signature:
 uint value
 ```
 
-No description given
+Returns the make uint.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeInt64
 Return type: `TDF`
@@ -631,7 +981,15 @@ Signature:
 int64 value
 ```
 
-No description given
+Returns the make int64.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeUInt64
 Return type: `TDF`
@@ -641,7 +999,15 @@ Signature:
 uint64 value
 ```
 
-No description given
+Returns the make uint64.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeFloat
 Return type: `TDF`
@@ -651,7 +1017,15 @@ Signature:
 float value
 ```
 
-No description given
+Returns the make float.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeDouble
 Return type: `TDF`
@@ -661,7 +1035,15 @@ Signature:
 double value
 ```
 
-No description given
+Returns the make double.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeString
 Return type: `TDF`
@@ -671,7 +1053,15 @@ Signature:
 const string& in value
 ```
 
-No description given
+Returns the make string.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeBytes
 Return type: `TDF`
@@ -681,12 +1071,24 @@ Signature:
 array<uint8>@ value
 ```
 
-No description given
+Returns the make bytes.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeObject
 Return type: `TDF`
 
-No description given
+Returns the make object.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeObject
 Return type: `TDF`
@@ -696,12 +1098,25 @@ Signature:
 array<string>@ keys, array<TDF>@ values
 ```
 
-No description given
+Returns the make object.
+
+**Parameters:**
+
+- `keys`: The keys value.
+- `values`: The values value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeArray
 Return type: `TDF`
 
-No description given
+Returns the make array.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### MakeArray
 Return type: `TDF`
@@ -711,7 +1126,15 @@ Signature:
 array<TDF>@ values
 ```
 
-No description given
+Returns the make array.
+
+**Parameters:**
+
+- `values`: The values value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### ReadBool
 Return type: `bool`
@@ -721,7 +1144,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read bool.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### ReadInt
 Return type: `int`
@@ -731,7 +1162,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read int.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `int` value.
 
 ### ReadUInt
 Return type: `uint`
@@ -741,7 +1180,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read uint.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `uint` value.
 
 ### ReadInt64
 Return type: `int64`
@@ -751,7 +1198,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read int64.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `int64` value.
 
 ### ReadUInt64
 Return type: `uint64`
@@ -761,7 +1216,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read uint64.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `uint64` value.
 
 ### ReadFloat
 Return type: `float`
@@ -771,7 +1234,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read float.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `float` value.
 
 ### ReadDouble
 Return type: `double`
@@ -781,7 +1252,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read double.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `double` value.
 
 ### ReadString
 Return type: `string`
@@ -791,7 +1270,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read string.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `string` value.
 
 ### ReadBytes
 Return type: `array<uint8>@`
@@ -801,7 +1288,15 @@ Signature:
 const TDF& in value
 ```
 
-No description given
+Returns the read bytes.
+
+**Parameters:**
+
+- `value`: The value value.
+
+**Returns:**
+
+The resulting `array<uint8>@` value.
 
 ### FromBytes
 Return type: `TDF`
@@ -811,7 +1306,16 @@ Signature:
 array<uint8>@ value, uint64 maxDepth = 64
 ```
 
-No description given
+Returns the from bytes.
+
+**Parameters:**
+
+- `value`: The value value.
+- `maxDepth`: The max depth value.
+
+**Returns:**
+
+The resulting `TDF` value.
 
 ### TypeName
 Return type: `string`
@@ -821,7 +1325,15 @@ Signature:
 TDFValueType type
 ```
 
-No description given
+Returns the type name.
+
+**Parameters:**
+
+- `type`: The type value.
+
+**Returns:**
+
+The resulting `string` value.
 
 ### Get
 Return type: `TDF`
@@ -831,7 +1343,16 @@ Signature:
 const TDF& in value, const string& in key
 ```
 
-No description given
+Returns the .
+
+**Parameters:**
+
+- `value`: The value value.
+- `key`: The key value.
+
+**Returns:**
+
+The requested .
 
 ### Set
 Return type: `void`
@@ -841,7 +1362,13 @@ Signature:
 TDF& out value, const string& in key, const TDF& in child
 ```
 
-No description given
+Sets the .
+
+**Parameters:**
+
+- `value`: The value value.
+- `key`: The key value.
+- `child`: The child value.
 
 ### Has
 Return type: `bool`
@@ -851,7 +1378,16 @@ Signature:
 const TDF& in value, const string& in key
 ```
 
-No description given
+Returns the has.
+
+**Parameters:**
+
+- `value`: The value value.
+- `key`: The key value.
+
+**Returns:**
+
+True when the value exists; otherwise false.
 
 ### Remove
 Return type: `bool`
@@ -861,29 +1397,37 @@ Signature:
 TDF& out value, const string& in key
 ```
 
-No description given
+Removes .
+
+**Parameters:**
+
+- `value`: The value value.
+- `key`: The key value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ## CE
 ## Enums
 ### TDFValueType
 C++ type: `CE::TDF::ValueType`
 
-No description given
+Available values for TDFValue Type.
 
-Values:
-
-- `Null`
-- `Bool`
-- `Int32`
-- `UInt32`
-- `Int64`
-- `UInt64`
-- `Float`
-- `Double`
-- `String`
-- `Bytes`
-- `Object`
-- `Array`
+#### Values
+- `Null`: The Null value.
+- `Bool`: The Bool value.
+- `Int32`: The Int32 value.
+- `UInt32`: The UInt32 value.
+- `Int64`: The Int64 value.
+- `UInt64`: The UInt64 value.
+- `Float`: The Float value.
+- `Double`: The Double value.
+- `String`: The String value.
+- `Bytes`: The Bytes value.
+- `Object`: The Object value.
+- `Array`: The Array value.
 
 ## Functions
 ### Save
@@ -896,6 +1440,15 @@ const TDF& in value, const string& in path
 
 Saves a TDF document to a virtual path.
 
+**Parameters:**
+
+- `value`: The value value.
+- `path`: The path value.
+
+**Returns:**
+
+The resulting `bool` value.
+
 ### Load
 Return type: `bool`
 
@@ -905,3 +1458,12 @@ TDF& out value, const string& in path
 ```
 
 Loads a TDF document from a virtual path into an existing value.
+
+**Parameters:**
+
+- `value`: The value value.
+- `path`: The path value.
+
+**Returns:**
+
+The newly loaded load.

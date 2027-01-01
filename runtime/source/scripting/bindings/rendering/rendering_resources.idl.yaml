@@ -11,6 +11,18 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Graphics
 
+Documentation:
+  Title: Rendering Resources
+  Description: |
+    Manages materials, textures, shaders, shader programs, and GPU resources.
+    Scripts can create, load, configure, bind, and unload rendering resources.
+  Category: Rendering
+  Subcategory: Resources
+  Tags: [rendering, material, texture, shader, gpu, resources]
+  Order: 29
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   # === Material functions ===
   - Name: CreateMaterial

@@ -4,6 +4,18 @@ RequiredCppHeaders:
 
 RegistrationPriority: 100
 
+Documentation:
+  Title: Keyboard Input
+  Description: |
+    Provides keyboard state queries for checking whether a key is released,
+    pressed this frame, or currently held.
+  Category: Input
+  Subcategory: Keyboard
+  Tags: [input, keyboard, keys]
+  Order: 52
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: IsKeyRleased
     ReturnType: bool

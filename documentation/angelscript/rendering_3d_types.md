@@ -1,3 +1,25 @@
+---
+title: 3D Rendering Types
+category: Rendering
+subcategory: 3D Types
+tags:
+- rendering
+- 3d
+- camera
+- cubemap
+- model
+- mesh
+- types
+order: 27
+since: 0.1.0
+stability: Stable
+---
+
+# Description
+Defines 3D camera, cubemap, model, mesh node, and model instance types used
+throughout the 3D renderer.
+
+
 # CE::Graphics::Render3D
 
 Registration priority: `90`
@@ -7,13 +29,17 @@ C++ type: `CE::Scripting::Bindings::ASCubemap::Face`
 
 Flags: `Reference`, `NoCount`
 
-No description given
+The `CubemapFace` value type.
 
 ### Methods
 #### GetTexture
 Return type: `Texture`
 
-No description given
+Returns the texture.
+
+**Returns:**
+
+The requested texture.
 
 ### Operators
 #### =
@@ -24,7 +50,7 @@ Signature:
 const Texture& in
 ```
 
-No description given
+Implements the `=` operator.
 
 #### =
 Return type: `CubemapFace&`
@@ -34,7 +60,7 @@ Signature:
 const CubemapFace& in
 ```
 
-No description given
+Implements the `=` operator.
 
 #### ==
 Return type: `bool`
@@ -44,7 +70,7 @@ Signature:
 const CubemapFace& in
 ```
 
-No description given
+Implements the `==` operator.
 
 
 ## ModelNode
@@ -52,21 +78,27 @@ C++ type: `CE::Renderer::Resources::Model::Node`
 
 Flags: `Value`, `AutoGetFlags`
 
-No description given
+The `ModelNode` value type.
 
 ### Properties
 #### Transform
 Type: `Mat4`
 
+The Transform property of type `Mat4`.
+
 #### mesh_indices
 Type: `CE::Containers::Uint32Vector`
+
+The mesh indices property of type `CE::Containers::Uint32Vector`.
 
 #### children
 Type: `CE::Containers::Uint32Vector`
 
+The children property of type `CE::Containers::Uint32Vector`.
+
 ### Behaviours
 #### Construct
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -74,10 +106,10 @@ Signature:
 const ModelNode& in
 ```
 
-No description given
+Constructs a new value.
 
 #### Destruct
-No description given
+Destroys the value and releases owned resources.
 
 ### Operators
 #### =
@@ -88,7 +120,7 @@ Signature:
 const ModelNode& in
 ```
 
-No description given
+Implements the `=` operator.
 
 
 ## Model
@@ -96,27 +128,37 @@ C++ type: `CE::Renderer::Resources::Model`
 
 Flags: `Value`, `AutoGetFlags`
 
-No description given
+The `Model` value type.
 
 ### Properties
 #### meshes
 Type: `CE::Containers::MeshVector`
 
+The meshes property of type `CE::Containers::MeshVector`.
+
 #### materials
 Type: `CE::Containers::MaterialVector`
+
+The materials property of type `CE::Containers::MaterialVector`.
 
 #### mesh_material_indices
 Type: `CE::Containers::Uint32Vector`
 
+The mesh material indices property of type `CE::Containers::Uint32Vector`.
+
 #### nodes
 Type: `CE::Containers::ModelNodeVector`
+
+The nodes property of type `CE::Containers::ModelNodeVector`.
 
 #### root_node
 Type: `uint`
 
+The root node property of type `uint`.
+
 ### Behaviours
 #### Construct
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -124,10 +166,10 @@ Signature:
 const Model& in
 ```
 
-No description given
+Constructs a new value.
 
 #### Destruct
-No description given
+Destroys the value and releases owned resources.
 
 ### Methods
 #### SetAllMeshMaterials
@@ -138,7 +180,11 @@ Signature:
 const Material& in
 ```
 
-No description given
+Sets the all mesh materials.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### Operators
 #### =
@@ -149,7 +195,7 @@ Signature:
 const Model& in
 ```
 
-No description given
+Implements the `=` operator.
 
 
 ## Cubemap
@@ -157,30 +203,42 @@ C++ type: `CE::Scripting::Bindings::ASCubemap`
 
 Flags: `Value`
 
-No description given
+The `Cubemap` value type.
 
 ### Properties
 #### right
 Type: `CubemapFace`
 
+The right property of type `CubemapFace`.
+
 #### left
 Type: `CubemapFace`
+
+The left property of type `CubemapFace`.
 
 #### top
 Type: `CubemapFace`
 
+The top property of type `CubemapFace`.
+
 #### bottom
 Type: `CubemapFace`
+
+The bottom property of type `CubemapFace`.
 
 #### front
 Type: `CubemapFace`
 
+The front property of type `CubemapFace`.
+
 #### back
 Type: `CubemapFace`
 
+The back property of type `CubemapFace`.
+
 ### Behaviours
 #### Construct
-No description given
+Constructs a new value.
 
 #### Construct
 Signature:
@@ -188,10 +246,10 @@ Signature:
 const Texture& in left, const Texture& in right = NoTexture, const Texture& in top = NoTexture, const Texture& in bottom = NoTexture, const Texture& in front = NoTexture, const Texture& in back = NoTexture
 ```
 
-No description given
+Constructs a new value.
 
 #### Destructor
-No description given
+Destroys the value and releases owned resources.
 
 ### Operators
 #### =
@@ -202,7 +260,7 @@ Signature:
 Cubemap& in
 ```
 
-No description given
+Implements the `=` operator.
 
 
 ## Camera3D
@@ -210,48 +268,70 @@ C++ type: `CE::Renderer::Camera3D`
 
 Flags: `Value`, `AutoGetFlags`
 
-No description given
+The `Camera3D` value type.
 
 ### Properties
 #### position
 Type: `Vec3`
 
+The position property of type `Vec3`.
+
 #### rotation
 Type: `Vec3`
+
+The rotation property of type `Vec3`.
 
 #### target
 Type: `Vec3`
 
+The target property of type `Vec3`.
+
 #### up
 Type: `Vec3`
+
+The up property of type `Vec3`.
 
 #### fov
 Type: `float`
 
+The fov property of type `float`.
+
 #### near_clip
 Type: `float`
+
+The near clip property of type `float`.
 
 #### far_clip
 Type: `float`
 
+The far clip property of type `float`.
+
 #### ortho_size
 Type: `float`
+
+The ortho size property of type `float`.
 
 #### aspect_override
 Type: `float`
 
+The aspect override property of type `float`.
+
 #### use_target
 Type: `bool`
+
+The use target property of type `bool`.
 
 #### projection_mode
 Type: `Camera3DProjectionMode`
 
+The projection mode property of type `Camera3DProjectionMode`.
+
 ### Behaviours
 #### Construct
-No description given
+Constructs a new value.
 
 #### Destruct
-No description given
+Destroys the value and releases owned resources.
 
 
 ## CE::Graphics::Render3D
@@ -259,9 +339,8 @@ No description given
 ### Camera3DProjectionMode
 C++ type: `CE::Renderer::Camera3D::ProjectionMode`
 
-No description given
+Available values for Camera3 DProjection Mode.
 
-Values:
-
-- `Perspective`
-- `Orthographic`
+#### Values
+- `Perspective`: The Perspective value.
+- `Orthographic`: The Orthographic value.

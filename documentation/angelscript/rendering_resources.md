@@ -1,3 +1,24 @@
+---
+title: Rendering Resources
+category: Rendering
+subcategory: Resources
+tags:
+- rendering
+- material
+- texture
+- shader
+- gpu
+- resources
+order: 29
+since: 0.1.0
+stability: Stable
+---
+
+# Description
+Manages materials, textures, shaders, shader programs, and GPU resources.
+Scripts can create, load, configure, bind, and unload rendering resources.
+
+
 # CE::Graphics
 
 Registration priority: `90`
@@ -13,10 +34,22 @@ const Texture& in texture
 
 Creates a material with a texture. If the texture could not be found it is an error texture
 
+**Parameters:**
+
+- `texture`: The texture value.
+
+**Returns:**
+
+The newly created create material.
+
 ### CreateMaterial
 Return type: `Material`
 
 Creates a material without the need for a texture
+
+**Returns:**
+
+The newly created create material.
 
 ### DestroyMaterial
 Return type: `void`
@@ -26,7 +59,11 @@ Signature:
 const Material& in handle
 ```
 
-No description given
+Destroys material.
+
+**Parameters:**
+
+- `handle`: The handle value.
 
 ### SetMaterialAlbedo
 Return type: `void`
@@ -36,7 +73,12 @@ Signature:
 const Material& in handle, const Texture& in texture
 ```
 
-No description given
+Sets the material albedo.
+
+**Parameters:**
+
+- `handle`: The handle value.
+- `texture`: The texture value.
 
 ### SetMaterialTint
 Return type: `void`
@@ -46,7 +88,12 @@ Signature:
 const Material& in handle, const Colour& in colour
 ```
 
-No description given
+Sets the material tint.
+
+**Parameters:**
+
+- `handle`: The handle value.
+- `colour`: The colour value.
 
 ### SetMaterialRoughness
 Return type: `void`
@@ -56,7 +103,12 @@ Signature:
 const Material& in handle, const float& in roughness
 ```
 
-No description given
+Sets the material roughness.
+
+**Parameters:**
+
+- `handle`: The handle value.
+- `roughness`: The roughness value.
 
 ### SetMaterialMetallic
 Return type: `void`
@@ -66,7 +118,12 @@ Signature:
 const Material& in handle, const float& in metallic
 ```
 
-No description given
+Sets the material metallic.
+
+**Parameters:**
+
+- `handle`: The handle value.
+- `metallic`: The metallic value.
 
 ### MaterialExists
 Return type: `bool`
@@ -76,7 +133,15 @@ Signature:
 const Material& in handle
 ```
 
-No description given
+Returns whether material exists.
+
+**Parameters:**
+
+- `handle`: The handle value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### SetMaterialShader
 Return type: `void`
@@ -86,7 +151,11 @@ Signature:
 const Material& in, const Shader& in
 ```
 
-No description given
+Sets the material shader.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetMaterialEmissionColour
 Return type: `bool`
@@ -98,6 +167,15 @@ const Material& in material, const Colour& in colour
 
 Sets the colour of the emission. Returns false on error.
 
+**Parameters:**
+
+- `material`: The material value.
+- `colour`: The colour value.
+
+**Returns:**
+
+The resulting `bool` value.
+
 ### SetMaterialEmissionStrength
 Return type: `bool`
 
@@ -107,6 +185,15 @@ const Material& in material, const float strength
 ```
 
 Sets the strength of an emission.
+
+**Parameters:**
+
+- `material`: The material value.
+- `strength`: The strength value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### SetMaterialEmissionTexture
 Return type: `bool`
@@ -118,6 +205,15 @@ const Material& in material, const Texture& in texture
 
 Sets the texture of an emission texture. Returns false on a fail (eg an invalid texture handle)
 
+**Parameters:**
+
+- `material`: The material value.
+- `texture`: The texture value.
+
+**Returns:**
+
+The resulting `bool` value.
+
 ## CE::Graphics::Textures
 ### LoadTexture
 Return type: `CE::Texture`
@@ -127,7 +223,15 @@ Signature:
 const string& in path
 ```
 
-No description given
+Loads texture.
+
+**Parameters:**
+
+- `path`: The path value.
+
+**Returns:**
+
+The newly loaded load texture.
 
 ### UnloadTexture
 Return type: `void`
@@ -137,7 +241,11 @@ Signature:
 const Texture& in texture
 ```
 
-No description given
+Unloads texture.
+
+**Parameters:**
+
+- `texture`: The texture value.
 
 ### TextureExists
 Return type: `bool`
@@ -147,7 +255,15 @@ Signature:
 const Texture& in texture
 ```
 
-No description given
+Returns whether texture exists.
+
+**Parameters:**
+
+- `texture`: The texture value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ## CE::Graphics::Shaders
 ### CreateProgram
@@ -158,7 +274,11 @@ Signature:
 Shader& out shader
 ```
 
-No description given
+Creates program.
+
+**Parameters:**
+
+- `shader`: The shader value.
 
 ### LoadShader
 Return type: `Shader`
@@ -168,7 +288,16 @@ Signature:
 const string& in filepath, int fragment_sampler_count = 4
 ```
 
-No description given
+Loads shader.
+
+**Parameters:**
+
+- `filepath`: The filepath value.
+- `fragment_sampler_count`: The fragment sampler count value.
+
+**Returns:**
+
+The newly loaded load shader.
 
 ### LoadStage
 Return type: `bool`
@@ -178,7 +307,16 @@ Signature:
 const Shader& in, const string& in, const ShaderStage& in, int sampler_count = 4
 ```
 
-No description given
+Loads stage.
+
+**Parameters:**
+
+- `in`: The in value.
+- `sampler_count`: The sampler count value.
+
+**Returns:**
+
+The newly loaded load stage.
 
 ### UseDefaultStage
 Return type: `bool`
@@ -188,7 +326,15 @@ Signature:
 const Shader& in, const ShaderStage& in
 ```
 
-No description given
+Returns the use default stage.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### CompileShader
 Return type: `bool`
@@ -198,7 +344,15 @@ Signature:
 const Shader& in
 ```
 
-No description given
+Returns the compile shader.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### BindShader
 Return type: `bool`
@@ -208,12 +362,20 @@ Signature:
 const Shader& in
 ```
 
-No description given
+Returns the bind shader.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### UnbindShader
 Return type: `void`
 
-No description given
+Provides the function binding.
 
 ### ShaderExists
 Return type: `bool`
@@ -223,7 +385,15 @@ Signature:
 const Shader& in
 ```
 
-No description given
+Returns whether shader exists.
+
+**Parameters:**
+
+- `in`: The in value.
+
+**Returns:**
+
+The resulting `bool` value.
 
 ### UnloadShader
 Return type: `void`
@@ -233,12 +403,16 @@ Signature:
 const Shader& in
 ```
 
-No description given
+Unloads shader.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### UnloadAllShaders
 Return type: `void`
 
-No description given
+Unloads all shaders.
 
 ### SetFloat
 Return type: `void`
@@ -248,7 +422,11 @@ Signature:
 const string& in, float
 ```
 
-No description given
+Sets the float.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetVec2
 Return type: `void`
@@ -258,7 +436,11 @@ Signature:
 const string& in, const Vec2& in
 ```
 
-No description given
+Sets the vec2.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetVec3
 Return type: `void`
@@ -268,7 +450,11 @@ Signature:
 const string& in, const Vec3& in
 ```
 
-No description given
+Sets the vec3.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetVec4
 Return type: `void`
@@ -278,7 +464,11 @@ Signature:
 const string& in, const Vec4& in
 ```
 
-No description given
+Sets the vec4.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetMat4
 Return type: `void`
@@ -288,7 +478,11 @@ Signature:
 const string& in, const Mat4& in
 ```
 
-No description given
+Sets the mat4.
+
+**Parameters:**
+
+- `in`: The in value.
 
 ### SetInt
 Return type: `void`
@@ -298,7 +492,12 @@ Signature:
 const string& in, const int
 ```
 
-No description given
+Sets the int.
+
+**Parameters:**
+
+- `in`: The in value.
+- `int`: The int value.
 
 ### SetTexture
 Return type: `bool`
@@ -308,4 +507,13 @@ Signature:
 const string& in, const Texture& in, int slot = 0
 ```
 
-No description given
+Sets the texture.
+
+**Parameters:**
+
+- `in`: The in value.
+- `slot`: The slot value.
+
+**Returns:**
+
+The resulting `bool` value.

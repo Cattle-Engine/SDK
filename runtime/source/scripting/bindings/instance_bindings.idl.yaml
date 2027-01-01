@@ -1,5 +1,17 @@
 ASNamespace: CE
 
+Documentation:
+  Title: Instance
+  Description: |
+    Provides script access to instance lifecycle operations that affect the
+    running application.
+  Category: Core
+  Subcategory: Instance
+  Tags: [instance, lifecycle, shutdown]
+  Order: 12
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders: 
   - "ce_runtime/instance.hpp"
 

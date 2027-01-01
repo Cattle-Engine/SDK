@@ -7,10 +7,34 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Audio
 
+Documentation:
+  Title: Audio Types
+  Description: |
+    The types and enumerations used by the audio functions. These describe
+    audio categories, effects, loaded assets, playing instances, and audio
+    output devices.
+  Category: Audio
+  Subcategory: Audio
+  Tags:
+    - audio
+    - sound
+    - audio-type
+    - audio-effects
+    - audio-asset
+    - audio-device
+  Order: 31
+  Since: "0.1.0"
+  Stability: Stable
+
 ASEnums:
   - Name: AudioType
     CppType: CE::Core::Audio::AudioType
+    Description: |
+      Specifies the category of an audio asset.
 
+      - SFX: A sound effect.
+      - Music: A music track.
+      - Error: Represents an error value.
     Values:
       - SFX
       - Music
@@ -18,7 +42,14 @@ ASEnums:
 
   - Name: AudioEffectType
     CppType: CE::Core::Audio::AudioEffect::Type
+    Description: |
+      Specifies the kind of audio effect.
 
+      - LowPass: Reduces frequencies above a cutoff.
+      - HighPass: Reduces frequencies below a cutoff.
+      - Reverb: Simulates the reflections of a space.
+      - Delay: Repeats the sound after a time delay.
+      - Chorus: Thickens the sound using modulated, delayed copies.
     Values:
       - LowPass
       - HighPass
@@ -29,6 +60,9 @@ ASEnums:
 ASTypes: 
   - Name: AudioEffect
     CppType: CE::Core::Audio::AudioEffect
+    Description: |
+      Describes an audio effect and its settings. Apply it to a PlayingAudio
+      instance with AddEffect.
 
     Flags: 
       - Value
@@ -50,45 +84,68 @@ ASTypes:
       - Type: AudioEffectType
         CppMember: Kind
         ASMember: Type
+        Description: |
+          The kind of effect.
 
       - Type: bool
         CppMember: Enabled
         ASMember: Enabled
+        Description: |
+          Whether the effect is enabled.
 
       - Type: float
         CppMember: CutoffHz
         ASMember: CutoffHz
+        Description: |
+          The filter cutoff frequency, in hertz.
 
       - Type: float
         CppMember: WetMix
         ASMember: WetMix
+        Description: |
+          The amount of processed (wet) signal in the output.
 
       - Type: float 
         CppMember: Feedback
         ASMember: Feedback
+        Description: |
+          The amount of output fed back into the effect.
 
       - Type: float 
         CppMember: DelayMs
         ASMember: DelayMs
+        Description: |
+          The delay time, in milliseconds.
 
       - Type: float 
         CppMember: DepthMs
         ASMember: DepthMs
+        Description: |
+          The modulation depth, in milliseconds.
 
       - Type: float
         CppMember: RateHz
         ASMember: RateHz
+        Description: |
+          The modulation rate, in hertz.
 
       - Type: float 
         CppMember: RoomSize
         ASMember: RoomSize
+        Description: |
+          The size of the simulated room.
 
       - Type: float
         CppMember: Damping
         ASMember: Damping
+        Description: |
+          How strongly reflections are damped.
 
   - Name: AudioAsset
     CppType: CE::Audio::Resources::AudioHandle
+    Description: |
+      A handle to loaded audio, returned by LoadSound. Use CreatePlayingAudio
+      to create a playable instance from it.
 
     Flags:
       - Value
@@ -99,6 +156,8 @@ ASTypes:
       - Type: uint32
         CppMember: id
         ASMember: handle
+        Description: |
+          The numeric ID of the audio asset.
 
     Operators:
       - Operator: "=="
@@ -123,6 +182,9 @@ ASTypes:
 
   - Name: PlayingAudio
     CppType: CE::Audio::Resources::PlayingAudioHandle
+    Description: |
+      A handle to an audio instance, returned by CreatePlayingAudio. Use it to
+      control playback, effects, and sound settings.
 
     Flags:
       - Value
@@ -133,6 +195,8 @@ ASTypes:
       - Type: uint32
         CppMember: id
         ASMember: handle
+        Description: |
+          The numeric ID of the audio instance.
 
     Operators:
       - Operator: "=="
@@ -157,6 +221,8 @@ ASTypes:
   
   - Name: AudioDeviceInfo
     CppType: CE::Core::Audio::AudioDeviceInfo
+    Description: |
+      Information about an audio device, as returned by ListAudioDevices.
 
     AfterRegister: |
       mScriptEngine.SetDefaultNamespace("CE::Containers");
@@ -171,14 +237,20 @@ ASTypes:
       - Type: uint32
         CppMember: Id
         ASMember: id
+        Description: |
+          The ID of the audio device.
 
       - Type: bool
         CppMember: stereo
         ASMember: stereo
+        Description: |
+          Whether the device supports stereo playback.
 
       - Type: string
         CppMember: Name
         ASMember: name
+        Description: |
+          The name of the audio device.
 
     Behaviours:
       - Type: Construct

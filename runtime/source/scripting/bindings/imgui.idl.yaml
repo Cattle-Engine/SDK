@@ -2,10 +2,19 @@ RegistrationPriority: 99
 
 ASNamespace: CE::ImGui
 
-Documentation: |
-  Minimal immediate-mode UI bindings. Call these only from the optional void imgui()
-  script function, which runs after the engine starts an ImGui frame and before it renders.
-  You can also use the event that runs every frame "DrawImGui"
+Documentation:
+  Title: Immediate Mode UI
+  Description: |
+    Provides immediate-mode UI widgets backed by Dear ImGui.
+
+    Call these bindings from the optional `void imgui()` script function, or from
+    the `DrawImGui` event. Begin and End calls must remain properly paired.
+  Category: UI
+  Subcategory: ImGui
+  Tags: [imgui, ui, widgets, immediate-mode, debug-ui]
+  Order: 80
+  Since: "0.1.0"
+  Stability: Stable
 
 RequiredCppHeaders:
   - "ce_runtime/scripting/bindings/imgui_bindings.hpp"

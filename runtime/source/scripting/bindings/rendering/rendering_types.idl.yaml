@@ -16,9 +16,32 @@ RequiredCppHeaders:
 
 ASNamespace: CE
 
+Documentation:
+  Title: Core Types
+  Description: |
+    The core value types used across the engine: vectors, matrices, colours,
+    transforms, mesh data, and resource handles.
+  Category: Core
+  Subcategory: Types
+  Tags:
+    - types
+    - math
+    - vector
+    - matrix
+    - colour
+    - transform
+    - mesh
+    - resource-handle
+  Order: 10
+  Since: "0.1.0"
+  Stability: Stable
+
 ASTypes:
   - Name: Vec4
     CppType: glm::vec4
+    Description: |
+      A four-component float vector. Arithmetic between two vectors is
+      component-wise.
 
     Flags:
       - Value
@@ -54,18 +77,22 @@ ASTypes:
       - Type: float
         CppMember: x
         ASMember: x
+        Description: The x component.
 
       - Type: float
         CppMember: "y"
         ASMember: "y"
+        Description: The y component.
 
       - Type: float
         CppMember: z
         ASMember: z
+        Description: The z component.
 
       - Type: float
         CppMember: w
         ASMember: w
+        Description: The w component.
 
     Operators:
       - Operator: "="
@@ -124,6 +151,8 @@ ASTypes:
       - Name: "Length"
         ReturnType: float
         Signature: ""
+        Description: Returns the length of the vector.
+        Returns: The length.
         Body: |
           return glm::length(*self);
         CallingConvention: CDeclObjLast
@@ -132,6 +161,8 @@ ASTypes:
       - Name: "LengthSquared"
         ReturnType: float
         Signature: ""
+        Description: Returns the squared length, which is cheaper to compute than Length.
+        Returns: The squared length.
         Body: |
           return glm::length2(*self);
         CallingConvention: CDeclObjLast
@@ -140,6 +171,8 @@ ASTypes:
       - Name: "Normalize"
         ReturnType: Vec4
         Signature: ""
+        Description: Returns a unit-length copy. Do not call this on a zero-length vector.
+        Returns: The normalised vector.
         Body: |
           return glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -148,6 +181,8 @@ ASTypes:
       - Name: "Dot"
         ReturnType: float
         Signature: "const Vec4& in"
+        Description: Returns the dot product of this vector and another.
+        Returns: The dot product.
         Body: |
           return glm::dot(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -156,6 +191,8 @@ ASTypes:
       - Name: "Distance"
         ReturnType: float
         Signature: "const Vec4& in"
+        Description: Returns the distance between this vector and another.
+        Returns: The distance.
         Body: |
           return glm::distance(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -164,6 +201,11 @@ ASTypes:
       - Name: "Lerp"
         ReturnType: Vec4
         Signature: "const Vec4& in, float"
+        Description: |
+          Linearly interpolates towards a target vector. The second argument is
+          the interpolation factor, where 0 gives this vector and 1 the target.
+          It is not clamped.
+        Returns: The interpolated vector.
         Body: |
           return glm::mix(*self, *arg0, arg1);
         CallingConvention: CDeclObjLast
@@ -172,6 +214,8 @@ ASTypes:
       - Name: "Clamp"
         ReturnType: Vec4
         Signature: "const Vec4& in, const Vec4& in"
+        Description: Clamps each component between a minimum (first) and a maximum (second).
+        Returns: The clamped vector.
         Body: |
           return glm::clamp(*self, *arg0, *arg1);
         CallingConvention: CDeclObjLast
@@ -180,6 +224,8 @@ ASTypes:
       - Name: "Abs"
         ReturnType: Vec4
         Signature: ""
+        Description: Returns the absolute value of each component.
+        Returns: The absolute vector.
         Body: |
           return glm::abs(*self);
         CallingConvention: CDeclObjLast
@@ -188,6 +234,8 @@ ASTypes:
       - Name: "ToString"
         ReturnType: string
         Signature: ""
+        Description: Returns a text representation of the vector.
+        Returns: The formatted string.
         Body: |
           return "Vec4(" + std::to_string(self->x) + ", " +
                  std::to_string(self->y) + ", " +
@@ -199,6 +247,7 @@ ASTypes:
       - Name: "NormalizeInPlace"
         ReturnType: void
         Signature: ""
+        Description: Scales this vector to unit length. Do not call this on a zero-length vector.
         Body: |
           *self = glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -207,6 +256,7 @@ ASTypes:
       - Name: "Set"
         ReturnType: void
         Signature: "float, float, float, float"
+        Description: Sets x, y, z, and w.
         Body: |
           self->x = arg0;
           self->y = arg1;
@@ -218,6 +268,8 @@ ASTypes:
       - Name: "IsZero"
         ReturnType: bool
         Signature: ""
+        Description: Returns whether the vector is close to zero (squared length below 0.0001).
+        Returns: true if close to zero; otherwise false.
         Body: |
           return glm::length2(*self) < 0.0001f;
         CallingConvention: CDeclObjLast
@@ -225,6 +277,8 @@ ASTypes:
 
   - Name: Colour
     CppType: CE::Renderer::Colour
+    Description: |
+      A colour with red, green, blue, and alpha components.
 
     Flags:
       - Value
@@ -246,19 +300,24 @@ ASTypes:
       - Type: float
         CppMember: r
         ASMember: r
+        Description: The red component.
       - Type: float
         CppMember: g
         ASMember: g
+        Description: The green component.
       - Type: float
         CppMember: b
         ASMember: b
+        Description: The blue component.
 
       - Type: float
         CppMember: a
         ASMember: a
+        Description: The alpha (opacity) component.
 
   - Name: Material
     CppType: CE::Renderer::Resources::MaterialHandle
+    Description: A handle to a material.
     AfterRegister: |
       mScriptEngine.SetDefaultNamespace("CE::Containers");
       CE::Scripting::Bindings::RegisterVector<CE::Renderer::Resources::MaterialHandle>(&mScriptEngine, "MaterialVector", "Material");
@@ -272,6 +331,7 @@ ASTypes:
       - Type: uint64
         CppMember: id
         ASMember: handle
+        Description: The numeric ID of the material.
 
     Operators:
       - Operator: "=="
@@ -288,6 +348,7 @@ ASTypes:
 
   - Name: Mesh
     CppType: CE::Renderer::Resources::MeshHandle
+    Description: A handle to a compiled mesh.
     AfterRegister: |
       mScriptEngine.SetDefaultNamespace("CE::Containers");
       CE::Scripting::Bindings::RegisterVector<CE::Renderer::Resources::MeshHandle>(&mScriptEngine, "MeshVector", "Mesh");
@@ -302,6 +363,7 @@ ASTypes:
       - Type: uint64
         CppMember: id
         ASMember: handle
+        Description: The numeric ID of the mesh.
 
     Operators:
       - Operator: "=="
@@ -318,6 +380,7 @@ ASTypes:
 
   - Name: Shader
     CppType: CE::Renderer::Resources::ShaderHandle
+    Description: A handle to a shader.
 
     Flags:
       - Value
@@ -345,6 +408,7 @@ ASTypes:
       - Type: uint64
         CppMember: id
         ASMember: handle
+        Description: The numeric ID of the shader.
 
     Operators:
       - Operator: "=="
@@ -368,6 +432,7 @@ ASTypes:
 
   - Name: Texture
     CppType: CE::Renderer::Resources::TextureHandle
+    Description: A handle to a texture.
 
     Flags:
       - Value
@@ -395,6 +460,7 @@ ASTypes:
       - Type: uint64
         CppMember: id
         ASMember: handle
+        Description: The numeric ID of the texture.
 
     Operators:
       - Operator: "=="
@@ -418,6 +484,9 @@ ASTypes:
 
   - Name: Vec2
     CppType: glm::vec2
+    Description: |
+      A two-component float vector. Arithmetic between two vectors is
+      component-wise.
 
     Flags:
       - Value
@@ -453,10 +522,12 @@ ASTypes:
       - Type: float
         CppMember: x
         ASMember: x
+        Description: The x component.
 
       - Type: float
         CppMember: "y"
         ASMember: "y"
+        Description: The y component.
     
     Operators:
       - Operator: "="
@@ -513,6 +584,8 @@ ASTypes:
       - Name: "Length"
         ReturnType: float
         Signature: ""
+        Description: Returns the length of the vector.
+        Returns: The length.
         Body: |
           return glm::length(*self);
         CallingConvention: CDeclObjLast
@@ -521,6 +594,8 @@ ASTypes:
       - Name: "LengthSquared"
         ReturnType: float
         Signature: ""
+        Description: Returns the squared length, which is cheaper to compute than Length.
+        Returns: The squared length.
         Body: |
           return glm::length2(*self);
         CallingConvention: CDeclObjLast
@@ -529,6 +604,8 @@ ASTypes:
       - Name: "Normalize"
         ReturnType: Vec2
         Signature: ""
+        Description: Returns a unit-length copy. Do not call this on a zero-length vector.
+        Returns: The normalised vector.
         Body: |
           return glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -537,6 +614,8 @@ ASTypes:
       - Name: "Dot"
         ReturnType: float
         Signature: "const Vec2 & in"
+        Description: Returns the dot product of this vector and another.
+        Returns: The dot product.
         Body: |
           return glm::dot(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -545,6 +624,8 @@ ASTypes:
       - Name: "Distance"
         ReturnType: float
         Signature: "const Vec2 & in"
+        Description: Returns the distance between this vector and another.
+        Returns: The distance.
         Body: |
           return glm::distance(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -553,6 +634,11 @@ ASTypes:
       - Name: "Lerp"
         ReturnType: Vec2
         Signature: "const Vec2 & in, float"
+        Description: |
+          Linearly interpolates towards a target vector. The second argument is
+          the interpolation factor, where 0 gives this vector and 1 the target.
+          It is not clamped.
+        Returns: The interpolated vector.
         Body: |
           return glm::mix(*self, *arg0, arg1);
         CallingConvention: CDeclObjLast
@@ -561,6 +647,8 @@ ASTypes:
       - Name: "Reflect"
         ReturnType: Vec2
         Signature: "const Vec2 & in"
+        Description: Reflects this vector about a surface normal, which should be unit length.
+        Returns: The reflected vector.
         Body: |
           return glm::reflect(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -569,6 +657,8 @@ ASTypes:
       - Name: "Clamp"
         ReturnType: Vec2
         Signature: "const Vec2 & in, const Vec2 & in"
+        Description: Clamps each component between a minimum (first) and a maximum (second).
+        Returns: The clamped vector.
         Body: |
           return glm::clamp(*self, *arg0, *arg1);
         CallingConvention: CDeclObjLast
@@ -577,6 +667,8 @@ ASTypes:
       - Name: "Abs"
         ReturnType: Vec2
         Signature: ""
+        Description: Returns the absolute value of each component.
+        Returns: The absolute vector.
         Body: |
           return glm::abs(*self);
         CallingConvention: CDeclObjLast
@@ -585,6 +677,8 @@ ASTypes:
       - Name: "ToString"
         ReturnType: string
         Signature: ""
+        Description: Returns a text representation of the vector.
+        Returns: The formatted string.
         Body: |
           return "Vec2(" + std::to_string(self->x) + ", " + std::to_string(self->y) + ")";
         CallingConvention: CDeclObjLast
@@ -593,6 +687,7 @@ ASTypes:
       - Name: "NormalizeInPlace"
         ReturnType: void
         Signature: ""
+        Description: Scales this vector to unit length. Do not call this on a zero-length vector.
         Body: |
           *self = glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -601,6 +696,7 @@ ASTypes:
       - Name: "Set"
         ReturnType: void
         Signature: "float, float"
+        Description: Sets x and y.
         Body: |
           self->x = arg0;
           self->y = arg1;
@@ -610,6 +706,8 @@ ASTypes:
       - Name: "IsZero"
         ReturnType: bool
         Signature: ""
+        Description: Returns whether the vector is close to zero (squared length below 0.0001).
+        Returns: true if close to zero; otherwise false.
         Body: |
           return glm::length2(*self) < 0.0001f;
         CallingConvention: CDeclObjLast
@@ -618,6 +716,8 @@ ASTypes:
       - Name: "Angle"
         ReturnType: float
         Signature: ""
+        Description: Returns the angle of the vector from the positive x axis, in radians.
+        Returns: The angle in radians.
         Body: |
           return glm::atan(self->y, self->x);
         CallingConvention: CDeclObjLast
@@ -626,6 +726,10 @@ ASTypes:
       - Name: "Rotate"
         ReturnType: Vec2
         Signature: "float"
+        Description: |
+          Returns a copy rotated by an angle in radians. A positive angle turns
+          the positive x axis towards the positive y axis.
+        Returns: The rotated vector.
         Body: |
           float c = glm::cos(arg0);
           float s = glm::sin(arg0);
@@ -635,6 +739,9 @@ ASTypes:
 
   - Name: Vec3
     CppType: glm::vec3
+    Description: |
+      A three-component float vector. Arithmetic between two vectors is
+      component-wise.
 
     Flags:
       - Value
@@ -670,14 +777,17 @@ ASTypes:
       - Type: float
         CppMember: x
         ASMember: x
+        Description: The x component.
 
       - Type: float
         CppMember: y
         ASMember: y
+        Description: The y component.
 
       - Type: float
         CppMember: z
         ASMember: z
+        Description: The z component.
 
     Operators:
       - Operator: "="
@@ -728,6 +838,8 @@ ASTypes:
       - Name: "Length"
         ReturnType: float
         Signature: ""
+        Description: Returns the length of the vector.
+        Returns: The length.
         Body: |
           return glm::length(*self);
         CallingConvention: CDeclObjLast
@@ -736,6 +848,8 @@ ASTypes:
       - Name: "LengthSquared"
         ReturnType: float
         Signature: ""
+        Description: Returns the squared length, which is cheaper to compute than Length.
+        Returns: The squared length.
         Body: |
           return glm::length2(*self);
         CallingConvention: CDeclObjLast
@@ -744,6 +858,8 @@ ASTypes:
       - Name: "Normalize"
         ReturnType: Vec3
         Signature: ""
+        Description: Returns a unit-length copy. Do not call this on a zero-length vector.
+        Returns: The normalised vector.
         Body: |
           return glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -753,6 +869,8 @@ ASTypes:
         ReturnType: float
         Signature: "const Vec3& in"
         CppSignature: "const glm::vec3 arg0"
+        Description: Returns the dot product of this vector and another.
+        Returns: The dot product.
         Body: |
           return glm::dot(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -762,6 +880,8 @@ ASTypes:
         ReturnType: Vec3
         Signature: "const Vec3& in"
         CppSignature: "const glm::vec3 arg0"
+        Description: Returns the cross product of this vector and another.
+        Returns: The cross product.
         Body: |
           return glm::cross(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -771,6 +891,8 @@ ASTypes:
         ReturnType: float
         Signature: "const Vec3& in"
         CppSignature: "const glm::vec3 arg0"
+        Description: Returns the distance between this vector and another.
+        Returns: The distance.
         Body: |
           return glm::distance(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -780,6 +902,11 @@ ASTypes:
         ReturnType: Vec3
         Signature: "const Vec3& in, float"
         CppSignature: "const glm::vec3 arg0, float arg1"
+        Description: |
+          Linearly interpolates towards a target vector. The second argument is
+          the interpolation factor, where 0 gives this vector and 1 the target.
+          It is not clamped.
+        Returns: The interpolated vector.
         Body: |
           return glm::mix(*self, *arg0, arg1);
         CallingConvention: CDeclObjLast
@@ -789,6 +916,8 @@ ASTypes:
         ReturnType: Vec3
         Signature: "const Vec3& in"
         CppSignature: "const glm::vec3 arg0"
+        Description: Reflects this vector about a surface normal, which should be unit length.
+        Returns: The reflected vector.
         Body: |
           return glm::reflect(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -798,6 +927,11 @@ ASTypes:
         ReturnType: Vec3
         Signature: "const Vec3& in, float"
         CppSignature: "const glm::vec3 arg0, float arg1"
+        Description: |
+          Refracts this vector through a surface. The arguments are the surface
+          normal and the ratio of refractive indices. This vector and the normal
+          should be unit length.
+        Returns: The refracted vector, or a zero vector on total internal reflection.
         Body: |
           return glm::refract(*self, *arg0, arg1);
         CallingConvention: CDeclObjLast
@@ -807,6 +941,8 @@ ASTypes:
         ReturnType: Vec3
         Signature: "const Vec3& in, const Vec3& in"
         CppSignature: "const glm::vec3 arg0, const glm::vec3 arg1"
+        Description: Clamps each component between a minimum (first) and a maximum (second).
+        Returns: The clamped vector.
         Body: |
           return glm::clamp(*self, *arg0, *arg1);
         CallingConvention: CDeclObjLast
@@ -815,6 +951,8 @@ ASTypes:
       - Name: "Abs"
         ReturnType: Vec3
         Signature: ""
+        Description: Returns the absolute value of each component.
+        Returns: The absolute vector.
         Body: |
           return glm::abs(*self);
         CallingConvention: CDeclObjLast
@@ -823,6 +961,8 @@ ASTypes:
       - Name: "ToString"
         ReturnType: string
         Signature: ""
+        Description: Returns a text representation of the vector.
+        Returns: The formatted string.
         Body: |
           return "Vec3(" + std::to_string(self->x) + ", " + std::to_string(self->y) + ", " + std::to_string(self->z) + ")";
         CallingConvention: CDeclObjLast
@@ -831,6 +971,7 @@ ASTypes:
       - Name: "NormalizeInPlace"
         ReturnType: void
         Signature: ""
+        Description: Scales this vector to unit length. Do not call this on a zero-length vector.
         Body: |
           *self = glm::normalize(*self);
         CallingConvention: CDeclObjLast
@@ -839,6 +980,7 @@ ASTypes:
       - Name: "Set"
         ReturnType: void
         Signature: "float, float, float"
+        Description: Sets x, y, and z.
         Body: |
           self->x = arg0;
           self->y = arg1;
@@ -849,6 +991,8 @@ ASTypes:
       - Name: "IsZero"
         ReturnType: bool
         Signature: ""
+        Description: Returns whether the vector is close to zero (squared length below 0.0001).
+        Returns: true if close to zero; otherwise false.
         Body: |
           return glm::length2(*self) < 0.0001f;
         CallingConvention: CDeclObjLast
@@ -858,6 +1002,10 @@ ASTypes:
         ReturnType: Vec3
         Signature: "float, const Vec3& in"
         CppSignature: "float arg0, const glm::vec3&"
+        Description: |
+          Returns a copy rotated around an axis. The arguments are the angle in
+          radians and the axis, which is normalised for you and must not be zero.
+        Returns: The rotated vector.
         Body: |
           glm::vec3 axis = glm::normalize(*arg1);
           float c = glm::cos(arg0);
@@ -868,6 +1016,7 @@ ASTypes:
   # also registers Vertex3DVector into CE::Containers::
   - Name: Vertex3D
     CppType: CE::Renderer::Vertex3D
+    Description: A single vertex of a 3D mesh.
     Flags: 
       - Value
 
@@ -891,29 +1040,38 @@ ASTypes:
       - Type: Vec3
         CppMember: position
         ASMember: position
+        Description: The vertex position.
       
       - Type: Vec3
         CppMember: normal
         ASMember: normal
+        Description: The surface normal.
 
       - Type: Colour
         CppMember: colour
         ASMember: colour
+        Description: The vertex colour.
 
       - Type: Vec2
         CppMember: uv
         ASMember: uv
+        Description: The texture coordinates.
 
       - Type: Vec3
         CppMember: tangent
         ASMember: tangent
+        Description: The surface tangent.
 
       - Type: float
         CppMember: tangentSign
         ASMember: tangent_sign 
+        Description: The sign used to derive the bitangent.
 
   - Name: MeshData
     CppType: CE::Renderer::MeshData
+    Description: |
+      Editable mesh geometry made of vertices and indices. Compile it with
+      CompileMesh before drawing.
     Flags: 
       - Value
       - AutoGetFlags
@@ -942,13 +1100,16 @@ ASTypes:
       - Type: CE::Containers::Vertex3DVector
         CppMember: vertices
         ASMember: vertices
+        Description: The mesh vertices.
 
       - Type: CE::Containers::Uint32Vector
         CppMember: indices
         ASMember: indices
+        Description: Indices into the vertex list.
 
   - Name: Transform3D
     CppType: CE::Renderer::Transform3D
+    Description: The position, rotation, and scale of an object in 3D.
     # This is a contiguous aggregate of nine float values.  AutoGetFlags only
     # reports it as an application class, which leaves AngelScript without the
     # ABI classification needed when the value crosses the script/native boundary.
@@ -981,17 +1142,21 @@ ASTypes:
       - Type: Vec3
         CppMember: position
         ASMember: position
+        Description: The position.
 
       - Type: Vec3
         CppMember: rotation
         ASMember: rotation
+        Description: The rotation around each axis.
 
       - Type: Vec3
         CppMember: scale
         ASMember: scale
+        Description: The scale along each axis.
 
   - Name: Transform2D
     CppType: CE::Renderer::Transform2D
+    Description: The position, rotation, and scale of an object in 2D.
     # Transform2D is likewise an all-float aggregate (five floats).
     Flags:
       - Value
@@ -1022,18 +1187,23 @@ ASTypes:
       - Type: Vec2
         CppMember: position
         ASMember: position
+        Description: The position.
 
       - Type: float
         CppMember: rotation
         ASMember: rotation
+        Description: The rotation.
 
       - Type: Vec2
         CppMember: scale
         ASMember: scale
+        Description: The scale along each axis.
 
 
   - Name: Mat4
     CppType: glm::mat4
+    Description: |
+      A 4x4 float matrix. The default value is the identity matrix.
 
     Flags:
       - Value
@@ -1113,6 +1283,8 @@ ASTypes:
       - Name: "Transpose"
         ReturnType: Mat4
         Signature: ""
+        Description: Returns the transpose of the matrix.
+        Returns: The transposed matrix.
         Body: |
           return glm::transpose(*self);
         CallingConvention: CDeclObjLast
@@ -1121,6 +1293,8 @@ ASTypes:
       - Name: "Inverse"
         ReturnType: Mat4
         Signature: ""
+        Description: Returns the inverse. The result is not meaningful if the determinant is zero.
+        Returns: The inverse matrix.
         Body: |
           return glm::inverse(*self);
         CallingConvention: CDeclObjLast
@@ -1129,6 +1303,8 @@ ASTypes:
       - Name: "Determinant"
         ReturnType: float
         Signature: ""
+        Description: Returns the determinant of the matrix.
+        Returns: The determinant.
         Body: |
           return glm::determinant(*self);
         CallingConvention: CDeclObjLast
@@ -1137,6 +1313,8 @@ ASTypes:
       - Name: "ToString"
         ReturnType: string
         Signature: ""
+        Description: Returns a text representation of the matrix.
+        Returns: The formatted string.
         Body: |
           return glm::to_string(*self);
         CallingConvention: CDeclObjLast
@@ -1145,6 +1323,7 @@ ASTypes:
       - Name: "SetIdentity"
         ReturnType: void
         Signature: ""
+        Description: Resets the matrix to the identity matrix.
         Body: |
           *self = glm::mat4(1.0f);
         CallingConvention: CDeclObjLast
@@ -1153,6 +1332,7 @@ ASTypes:
       - Name: "Translate"
         ReturnType: void
         Signature: "const Vec3& in"
+        Description: Applies a translation to this matrix, in its local space.
         Body: |
           *self = glm::translate(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -1161,6 +1341,7 @@ ASTypes:
       - Name: "Scale"
         ReturnType: void
         Signature: "const Vec3& in"
+        Description: Applies a scale to this matrix, in its local space.
         Body: |
           *self = glm::scale(*self, *arg0);
         CallingConvention: CDeclObjLast
@@ -1169,6 +1350,9 @@ ASTypes:
       - Name: "Rotate"
         ReturnType: void
         Signature: "float, const Vec3& in"
+        Description: |
+          Applies a rotation to this matrix, in its local space. The arguments
+          are the angle in radians and the rotation axis.
         Body: |
           *self = glm::rotate(*self, arg0, *arg1);
         CallingConvention: CDeclObjLast
@@ -1177,11 +1361,22 @@ ASTypes:
 ASEnums:
   - Name: ShaderStage
     CppType: CE::Renderer::ShaderStage
+    Description: |
+      Specifies a shader stage.
+
+      - Vertex: The vertex shader stage.
+      - Fragment: The fragment shader stage.
     Values:
       - Vertex
       - Fragment
   - Name: TextureFlip
     CppType: CE::Renderer::TextureFlip
+    Description: |
+      Specifies how a texture is flipped when drawn.
+
+      - None: No flip.
+      - Horizontal: Mirrored left to right.
+      - Vertical: Mirrored top to bottom.
     Values:
       - None
       - Horizontal
@@ -1189,6 +1384,11 @@ ASEnums:
 
   - Name: TextureFilter
     CppType: CE::Renderer::TextureFilter
+    Description: |
+      Specifies how a texture is sampled when scaled.
+
+      - Nearest: Uses the closest pixel, giving sharp edges (good for pixel art).
+      - Linear: Blends neighbouring pixels, giving smoother results.
     Values:
       - Nearest
       - Linear
@@ -1198,3 +1398,4 @@ ASConstants:
     Type: "Texture"
     CppType: CE::Renderer::Resources::TextureHandle
     Value: 0
+    Description: A texture handle representing no texture.

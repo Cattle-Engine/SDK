@@ -2,9 +2,17 @@ RegistrationPriority: 100
 
 ASNamespace: CE
 
-Documentation: |
-  TDF is CE's typed data-file format. A TDF value can contain a primitive, bytes, an
-  object, or a uniform array.
+Documentation:
+  Title: Typed Data Files
+  Description: |
+    TDF is Cattle Engine's typed data-file format. A TDF value can contain a
+    primitive, bytes, an object, or a uniform array.
+  Category: Data
+  Subcategory: TDF
+  Tags: [tdf, data, serialization, config, bytes, json-like]
+  Order: 61
+  Since: "0.1.0"
+  Stability: Stable
 
 RequiredCppHeaders:
   - "ce_common/tdf.hpp"

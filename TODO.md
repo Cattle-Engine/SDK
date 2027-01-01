@@ -95,6 +95,35 @@ List of bindings to do:
 - [X] For the angelscript compiler and attributes
     - [X] Documentation
 - [X] Multiple light support
+- [X] Review and add more documentation to the following IDL files
+    - [X] `runtime/source/scripting/bindings/performance_bindings.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/window.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/audio/audio_types.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/audio/audio_functions.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/hasher.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_general.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_2d_types.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_3d.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_2d_animated_textures.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_types.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_3d_types.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_resources.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_2d_fonts.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_3d_primitive_models.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/rendering/rendering_2d.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/settings_bindings.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/math.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/input/input_keyboard.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/input/input_binder.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/input/input_mouse.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/input/input_text_input.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/imgui.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/game_state.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/vfs.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/script_logging.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/accs.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/instance_bindings.idl.yaml`
+    - [X] `runtime/source/scripting/bindings/tdf.idl.yaml`
 
 Going to do symbol mangling so this.
 (With the namespace hash it is generated from the full symbol)

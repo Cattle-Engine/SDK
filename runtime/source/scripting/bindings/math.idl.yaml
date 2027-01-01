@@ -5,11 +5,30 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Math
 
+Documentation:
+  Title: Math
+  Description: |
+    Provides angle conversion helpers for scripts using the engine's graphics
+    and simulation APIs.
+  Category: Utilities
+  Subcategory: Math
+  Tags: [math, radians, degrees, angles]
+  Order: 42
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: ToRadians
     ReturnType: float
     Signature: float
     CppSignature: float
+    Description: |
+      Converts an angle from degrees to radians.
+    Parameters:
+      angle: |
+        The angle in degrees.
+    Returns: |
+      The angle in radians.
     Function: |
       return glm::radians(arg0);
 
@@ -17,5 +36,12 @@ ASClassFunctions:
     ReturnType: float
     Signature: float
     CppSignature: float
+    Description: |
+      Converts an angle from radians to degrees.
+    Parameters:
+      angle: |
+        The angle in radians.
+    Returns: |
+      The angle in degrees.
     Function: |
       return glm::degrees(arg0);

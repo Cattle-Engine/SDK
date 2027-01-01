@@ -7,8 +7,17 @@ RequiredCppHeaders:
 
 RegistrationPriority: 90
 
-Documentation: |
-  CE will not auto load bindings. You will have to do it manually.
+Documentation:
+  Title: Input Bindings
+  Description: |
+    Provides named input bindings for checking press, held, and release states.
+    Bindings are not loaded automatically and must be added or loaded explicitly.
+  Category: Input
+  Subcategory: Bindings
+  Tags: [input, bindings, actions, keyboard, mouse]
+  Order: 51
+  Since: "0.1.0"
+  Stability: Stable
 
 ASClassFunctions:
   - Name: IsBindingPressed

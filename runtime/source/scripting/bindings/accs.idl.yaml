@@ -1,6 +1,18 @@
 RegistrationPriority: 10
 ASNamespace: CE::ACCS
 
+Documentation:
+  Title: Actor Component System
+  Description: |
+    Provides the Cattle Engine actor-component-system types used for registering
+    components and systems and for organizing ECS frame updates.
+  Category: ECS
+  Subcategory: Actor Components
+  Tags: [actor, component, system, ecs, transform, serialization]
+  Order: 10
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/accs/actor.hpp"
   - "ce_runtime/accs/component.hpp"
@@ -11,15 +23,21 @@ RequiredCppHeaders:
 ASEnums:
   - Name: FrameUpdateType
     CppType: CE::ACCS::FrameUpdateType
+    Description: |
+      Identifies the engine phase in which an ECS system is updated.
     Values: [None, Logic, Render2D, Render3D, ImGui]
 
   - Name: LoadResult
     CppType: CE::ACCS::LoadResult
+    Description: |
+      Result of loading a serialized actor or component.
     Values: [Ok, Partial, Failed]
 
 ASTypes:
   - Name: ActorHandle
     CppType: CE::ACCS::ActorHandle
+    Description: |
+      Stable handle that identifies an actor and distinguishes reused actor slots.
     Flags: [Value, POD, AppClass, AppClassAllInts]
     Properties:
       - {Type: uint, CppMember: index, ASMember: index}

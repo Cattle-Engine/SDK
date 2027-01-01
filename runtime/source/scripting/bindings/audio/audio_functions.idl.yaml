@@ -8,13 +8,46 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Audio
 
+Documentation:
+  Title: Audio
+  Description: |
+    Provides functionality for loading and playing audio.
+    This includes playback control, audio effects, sound buses, volume,
+    muting, gain, sound labels, and audio output devices.
+
+    An AudioAsset represents loaded audio. A PlayingAudio is created from
+    an AudioAsset and is used to control playback.
+  Category: Audio
+  Subcategory: Audio
+  Tags:
+    - audio
+    - sound
+    - music
+    - playback
+    - volume
+    - sound-bus
+    - audio-effects
+    - audio-device
+  Order: 30
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: LoadSound
     ReturnType: AudioAsset
     CppReturnType: CE::Audio::Resources::AudioHandle
     Signature: const string& in filepath, const AudioType& in type
     CppSignature: const std::string&, const CE::Core::Audio::AudioType&
-    Description: Loads an audio file from the VFS
+    Description: |
+      Loads an audio file from the VFS.
+    Parameters:
+      filepath: |
+        The VFS path of the audio file to load.
+      type: |
+        The type of audio being loaded.
+    Returns: |
+      A handle to the loaded audio. A default handle is returned if the
+      audio manager is unavailable.
     CallingConvention: Generic
     Function: |
       if (!mRuntime.mAudioManager) return {};
@@ -24,7 +57,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: const AudioAsset& in handle
     CppSignature: const CE::Audio::Resources::AudioHandle&
-    Description: Unloads an audio handle
+    Description: |
+      Unloads a loaded audio asset.
+    Parameters:
+      handle: |
+        The audio asset to unload.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->UnloadSound(arg0);
@@ -32,9 +69,18 @@ ASClassFunctions:
   - Name: CreatePlayingAudio
     ReturnType: PlayingAudio
     CppReturnType: CE::Audio::Resources::PlayingAudioHandle
-    Signature: const AudioAsset& in
+    Signature: const AudioAsset& in asset
     CppSignature: const CE::Audio::Resources::AudioHandle& in
-    Description: Creates a PlayingAudio handle
+    Description: |
+      Creates a PlayingAudio instance from a loaded audio asset.
+
+      Use PlaySound to start playback.
+    Parameters:
+      asset: |
+        The loaded audio asset to create an instance of.
+    Returns: |
+      A handle to the new instance. A default handle is returned if the
+      audio manager is unavailable.
     CallingConvention: Generic
     Function: |
       if (!mRuntime.mAudioManager) return {};
@@ -42,63 +88,97 @@ ASClassFunctions:
 
   - Name: IsPlaying
     ReturnType: bool
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&
-    Description: Returns false if a PlayAudio's audio is playing audio
+    Description: |
+      Returns whether a PlayingAudio instance is currently playing.
+    Parameters:
+      audio: |
+        The audio instance to check.
+    Returns: |
+      true if the instance is playing; otherwise false.
     Function: |
       if (!mRuntime.mAudioManager) return false;
       return mRuntime.mAudioManager->IsPlaying(arg0);
 
   - Name: DestroyPlayingAudio
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&
-    Description: Destroys a PlayingAudio handle. If it is playing audio, it is stopped
+    Description: |
+      Destroys a PlayingAudio instance. If it is playing, it is stopped.
+    Parameters:
+      audio: |
+        The audio instance to destroy.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->DeleteSoundInstance(arg0);
 
   - Name: PlaySound
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle& 
-    Description: Plays an audio file from the start
+    Description: |
+      Plays an audio instance from the start.
+
+      Use ResumeSound to continue a paused instance instead.
+    Parameters:
+      audio: |
+        The audio instance to play.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->PlaySound(arg0);
 
   - Name: PauseSound
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle& 
-    Description: Pauses a playing sound (saves playback position)
+    Description: |
+      Pauses a playing sound and saves its playback position.
+    Parameters:
+      audio: |
+        The audio instance to pause.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->PauseSound(arg0);
 
   - Name: ResumeSound
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle& 
-    Description: Resumes a playing sound from where playback was last stopped
+    Description: |
+      Resumes a paused sound from its saved playback position.
+    Parameters:
+      audio: |
+        The audio instance to resume.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->ResumeSound(arg0);
 
   - Name: SeekSound
     ReturnType: void
-    Signature: const PlayingAudio& in, float seconds
+    Signature: const PlayingAudio& in audio, float seconds
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, float
-    Description: Seeks playback in seconds
+    Description: |
+      Moves the playback position of an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to seek.
+      seconds: |
+        The playback position to seek to, in seconds.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SeekSound(arg0, arg1);
 
   - Name: StopSound
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle& 
-    Description: Stops a playing sound (doesn't save playback position)
+    Description: |
+      Stops a playing sound without saving its playback position.
+    Parameters:
+      audio: |
+        The audio instance to stop.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->StopSound(arg0);
@@ -107,7 +187,8 @@ ASClassFunctions:
     ReturnType: void
     Signature: ""
     CppSignature: ""
-    Description: Stops all playing sounds (doesn't save playback position)
+    Description: |
+      Stops all playing sounds without saving their playback positions.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->StopAll();
@@ -116,7 +197,8 @@ ASClassFunctions:
     ReturnType: void
     Signature: ""
     CppSignature: ""
-    Description: Pauses all playing sounds (saves playback position)
+    Description: |
+      Pauses all playing sounds and saves their playback positions.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->PauseAll();
@@ -125,43 +207,68 @@ ASClassFunctions:
     ReturnType: void
     Signature: ""
     CppSignature: ""
-    Description: Resumes all paused sounds from the playback position
+    Description: |
+      Resumes all paused sounds from their saved playback positions.
     Function : |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->ResumeAll();
 
   - Name: AddEffect 
     ReturnType: void
-    Signature: const PlayingAudio& in, const string& in, const AudioEffect& in
+    Signature: const PlayingAudio& in audio, const string& in name, const AudioEffect& in effect
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, const std::string&, const CE::Core::Audio::AudioEffect&
-    Description: Adds an effect to playing audio
+    Description: |
+      Adds a named effect to an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to apply the effect to.
+      name: |
+        The name identifying the effect, used to remove it later.
+      effect: |
+        The effect to add.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->AddEffect(arg0, arg1, arg2);
 
   - Name: RemoveEffect
     ReturnType: void
-    Signature: const PlayingAudio& in, const string& in
+    Signature: const PlayingAudio& in audio, const string& in name
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, const std::string&
-    Description: Removes an effect from playing audio
+    Description: |
+      Removes a named effect from an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to remove the effect from.
+      name: |
+        The name of the effect to remove.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->RemoveEffect(arg0, arg1);
 
   - Name: ClearEffects
     ReturnType: void
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&
-    Description: Clears all effects from playing audio
+    Description: |
+      Removes all effects from an audio instance.
+    Parameters:
+      audio: |
+        The audio instance whose effects should be cleared.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->ClearEffects(arg0);
 
   - Name: SetSoundBus
     ReturnType: void
-    Signature: const PlayingAudio& in, const string& in bus_name
+    Signature: const PlayingAudio& in audio, const string& in bus_name
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, const std::string& 
-    Description: Sets a playing audio's sound bus
+    Description: |
+      Assigns an audio instance to a sound bus.
+    Parameters:
+      audio: |
+        The audio instance to assign.
+      bus_name: |
+        The name of the sound bus.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetSoundBus(arg0, arg1);
@@ -169,9 +276,15 @@ ASClassFunctions:
   - Name: GetSoundBus
     ReturnType: string
     CppReturnType: std::string
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&
-    Description: Gets a PlayingAudio's sound bus name
+    Description: |
+      Returns the name of the sound bus used by an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to query.
+    Returns: |
+      The sound bus name, or an empty string if the audio manager is unavailable.
     Function: |
       if (!mRuntime.mAudioManager) return "";
       return mRuntime.mAudioManager->GetSoundBus(arg0);
@@ -180,7 +293,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: const string& in bus_name, float volume
     CppSignature: const std::string& in, float
-    Description: Sets a bus volume
+    Description: |
+      Sets the volume of a sound bus.
+    Parameters:
+      bus_name: |
+        The name of the sound bus.
+      volume: |
+        The volume to apply to the bus.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetBusVolume(arg0, arg1);
@@ -189,7 +308,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: const string& in bus_name, uint limit
     CppSignature: const std::string& in, uint32_t limit
-    Description: Sets how many audio instances can play on that bus
+    Description: |
+      Sets how many audio instances can play on a sound bus.
+    Parameters:
+      bus_name: |
+        The name of the sound bus.
+      limit: |
+        The maximum number of audio instances that can play on the bus.
     Function: |
       if (!mRuntime.mAudioManager) return;
       // Maybe a unsafe conversion on some platforms?
@@ -197,72 +322,114 @@ ASClassFunctions:
 
   - Name: SetSoundVolume
     ReturnType: void
-    Signature: const PlayingAudio& in, int volume
+    Signature: const PlayingAudio& in audio, int volume
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, int
-    Description: Sets a playing audio volume
+    Description: |
+      Sets the volume of an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to change.
+      volume: |
+        The volume to apply.
     Function: |
       if (!mRuntime.mAudioManager) return; 
       mRuntime.mAudioManager->SetSoundVolume(arg0, arg1);
 
   - Name: SetMasterVolume
     ReturnType: void
-    Signature: float
+    Signature: float volume
     CppSignature: float
-    Description: Sets the global volume
+    Description: |
+      Sets the global volume.
+    Parameters:
+      volume: |
+        The master volume to apply.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetMasterVolume(arg0);
 
   - Name: SetMusicVolume
     ReturnType: void
-    Signature: float
+    Signature: float volume
     CppSignature: float
-    Description: Sets the music volume
+    Description: |
+      Sets the music volume.
+    Parameters:
+      volume: |
+        The music volume to apply.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetMusicVolume(arg0);
 
   - Name: SetSFXVolume
     ReturnType: void
-    Signature: float
+    Signature: float volume
     CppSignature: float
-    Description: Sets the music volume
+    Description: |
+      Sets the sound effects (SFX) volume.
+    Parameters:
+      volume: |
+        The sound effects volume to apply.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetSFXVolume(arg0);
 
   - Name: SetSoundMuted
     ReturnType: void
-    Signature: const PlayingAudio& in, bool muted
+    Signature: const PlayingAudio& in audio, bool muted
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, bool
-    Description: Mutes or unmutes a sound
+    Description: |
+      Mutes or unmutes an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to change.
+      muted: |
+        Set to true to mute the sound or false to unmute it.
     Function: |
       if (!mRuntime.mAudioManager) return; 
       mRuntime.mAudioManager->SetSoundMuted(arg0, arg1);
 
   - Name: SetSoundGain
     ReturnType: void
-    Signature: const PlayingAudio& in, float gain
+    Signature: const PlayingAudio& in audio, float gain
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, float
-    Description: Sets a sounds gain
+    Description: |
+      Sets the gain of an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to change.
+      gain: |
+        The gain to apply.
     Function: |
       if (!mRuntime.mAudioManager) return; 
       mRuntime.mAudioManager->SetSoundGain(arg0, arg1);
 
   - Name: SetSoundLabel
     ReturnType: void
-    Signature: const PlayingAudio& in, const string& in label
+    Signature: const PlayingAudio& in audio, const string& in label
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&, const std::string&
-    Description: Sets a sound label
+    Description: |
+      Sets the label of an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to label.
+      label: |
+        The label to assign.
     Function: |
       if (!mRuntime.mAudioManager) return;
       mRuntime.mAudioManager->SetSoundLabel(arg0, arg1);
 
   - Name: GetSoundLabel
     ReturnType: string
-    Signature: const PlayingAudio& in
+    Signature: const PlayingAudio& in audio
     CppSignature: const CE::Audio::Resources::PlayingAudioHandle&
-    Description: Get a sound label
+    Description: |
+      Returns the label of an audio instance.
+    Parameters:
+      audio: |
+        The audio instance to query.
+    Returns: |
+      The sound label, or an empty string if the audio manager is unavailable.
     Function: |
       if (!mRuntime.mAudioManager) return "";
       return mRuntime.mAudioManager->GetSoundLabel(arg0);
@@ -270,7 +437,11 @@ ASClassFunctions:
   - Name: ListAudioDevices
     ReturnType: CE::Containers::AudioDeviceInfoVector
     CppReturnType: std::vector<CE::Core::Audio::AudioDeviceInfo>
-    Description: Lists all audio devices
+    Description: |
+      Lists all audio devices.
+    Returns: |
+      Information about each audio device. The list is empty if the audio
+      system is unavailable.
     Function: |
       if (!mRuntime.mAudioSystem) return {};
       return mRuntime.mAudioSystem->ListAudioDevices();
@@ -280,7 +451,13 @@ ASClassFunctions:
     ReturnType: bool
     Signature: uint32 id
     CppSignature: uint32_t
-    Description: Returns true if an audio device supports stereo playback
+    Description: |
+      Returns whether an audio device supports stereo playback.
+    Parameters:
+      id: |
+        The ID of the audio device to check.
+    Returns: |
+      true if the device supports stereo playback; otherwise false.
     Function: |
       if (!mRuntime.mAudioSystem) return false;
       return mRuntime.mAudioSystem->IsAudioDeviceStereo(arg0);
@@ -291,8 +468,15 @@ ASClassFunctions:
     Signature: const string& in audio_device_name
     CppSignature: const std::string&
     Description: |
-      Gets an audio device ID by name. 
-      If it cannot find the device or the device name is 'DefaultAudioDevice' this will return the systems default audio device ID
+      Gets an audio device ID by name.
+
+      If the device cannot be found, or the name is 'DefaultAudioDevice',
+      the system's default audio device ID is returned.
+    Parameters:
+      audio_device_name: |
+        The name of the audio device.
+    Returns: |
+      The device ID. 0xFFFFFFFF is returned if the audio system is unavailable.
     Function: |
       if (!mRuntime.mAudioSystem) return 0xFFFFFFFFu;
       return mRuntime.mAudioSystem->GetAudioDeviceID(arg0);
@@ -303,6 +487,13 @@ ASClassFunctions:
     Signature: uint32 id, bool stereo
     Description: |
       Sets the current audio playback device.
+    Parameters:
+      id: |
+        The ID of the audio device to use.
+      stereo: |
+        Whether to use stereo playback.
+    Returns: |
+      true if the device was successfully set; otherwise false.
     Function: |
       if(!mRuntime.mAudioManager) return false;
       return mRuntime.mAudioManager->SetAudioDevice(arg0, arg1);

@@ -4,12 +4,36 @@ ASNamespace: CE::Graphics
 RequiredCppHeaders:
   - "ce_runtime/rendering/renderer.hpp"
 
+Documentation:
+  Title: Graphics
+  Description: |
+    Provides functionality for controlling the renderer, including the clear
+    colour and the internal render resolution.
+  Category: Rendering
+  Subcategory: Rendering
+  Tags:
+    - graphics
+    - rendering
+    - clear-colour
+    - background
+    - render-resolution
+    - texture-filter
+    - pixel-art
+  Order: 21
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: SetClearColour
     ReturnType: void
     Signature: const Colour& in colour
     CppSignature: const CE::Renderer::Colour&
-    Description: Sets the background colour for 2D rendering, and when a skybox face is missing
+    Description: |
+      Sets the background colour for 2D rendering. The colour is also used
+      when a skybox face is missing.
+    Parameters:
+      colour: |
+        The clear colour, including its red, green, blue, and alpha components.
     Function: |
       mRuntime.mRenderer.SetClearColour(arg0.r, arg0.g, arg0.b, arg0.a);
 
@@ -17,6 +41,15 @@ ASClassFunctions:
     ReturnType: void
     Signature: CE::Window::WindowSize& in size, CE::TextureFilter filter
     CppSignature: CE::Common::Window::WindowSize, CE::Renderer::TextureFilter
-    Description: Sets the renderer resolution, so you can have a 1920x1080 window with a small pixel art render size
+    Description: |
+      Sets the renderer's internal resolution, independently of the window size.
+
+      For example, a small pixel art render resolution can be displayed in a
+      1920x1080 window.
+    Parameters:
+      size: |
+        The render resolution, in pixels.
+      filter: |
+        The texture filter to use with the render resolution.
     Function: |
       mRuntime.mRenderer.SetRenderSize({arg0.w, arg0.h}, arg1);

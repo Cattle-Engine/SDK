@@ -1,6 +1,18 @@
 RegistrationPriority: 100
 ASNamespace: CE
 
+Documentation:
+  Title: Script Logging
+  Description: |
+    Writes debug, informational, warning, and error messages from AngelScript
+    through the engine logging system.
+  Category: Scripting
+  Subcategory: Logging
+  Tags: [logging, diagnostics, console, script]
+  Order: 71
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/scripting/bindings/script_logging.hpp"
   - "ce_runtime/common/tracelog.hpp"
@@ -8,6 +20,8 @@ RequiredCppHeaders:
 ASEnums:
   - Name: LogLevel
     CppType: CE::LogLevel
+    Description: |
+      Severity levels used by the engine logging system.
     Values:
       - Debug
       - Info
@@ -21,11 +35,20 @@ ASFunctions:
     ReturnType: void
     Signature: "CE::LogLevel, const string &in, const ?&in ..."
     CallingConvention: Generic
+    Description: |
+      Writes a formatted message at the supplied log level.
+    Parameters:
+      level:
+        The severity level.
+      message:
+        The formatted message to write.
     NoWrapper: true
 
   - Name: Log
     CppFunction: ScriptLog
     ReturnType: void
+    Description: |
+      Writes a formatted informational message.
     Signature: "CE::LogLevel, const string &in"
     CallingConvention: Generic
     NoWrapper: true

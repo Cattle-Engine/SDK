@@ -1,3 +1,25 @@
+---
+title: Audio Types
+category: Audio
+subcategory: Audio
+tags:
+- audio
+- sound
+- audio-type
+- audio-effects
+- audio-asset
+- audio-device
+order: 31
+since: 0.1.0
+stability: Stable
+---
+
+# Description
+The types and enumerations used by the audio functions. These describe
+audio categories, effects, loaded assets, playing instances, and audio
+output devices.
+
+
 # CE::Audio
 
 Registration priority: `100`
@@ -7,45 +29,66 @@ C++ type: `CE::Core::Audio::AudioEffect`
 
 Flags: `Value`
 
-No description given
+Describes an audio effect and its settings. Apply it to a PlayingAudio
+instance with AddEffect.
 
 ### Properties
 #### Type
 Type: `AudioEffectType`
 
+The kind of effect.
+
 #### Enabled
 Type: `bool`
+
+Whether the effect is enabled.
 
 #### CutoffHz
 Type: `float`
 
+The filter cutoff frequency, in hertz.
+
 #### WetMix
 Type: `float`
+
+The amount of processed (wet) signal in the output.
 
 #### Feedback
 Type: `float`
 
+The amount of output fed back into the effect.
+
 #### DelayMs
 Type: `float`
+
+The delay time, in milliseconds.
 
 #### DepthMs
 Type: `float`
 
+The modulation depth, in milliseconds.
+
 #### RateHz
 Type: `float`
+
+The modulation rate, in hertz.
 
 #### RoomSize
 Type: `float`
 
+The size of the simulated room.
+
 #### Damping
 Type: `float`
 
+How strongly reflections are damped.
+
 ### Behaviours
 #### Constructor
-No description given
+Constructs a new value.
 
 #### Destruct
-No description given
+Destroys the value and releases owned resources.
 
 
 ## AudioAsset
@@ -53,11 +96,14 @@ C++ type: `CE::Audio::Resources::AudioHandle`
 
 Flags: `Value`, `POD`, `AutoGetFlags`
 
-No description given
+A handle to loaded audio, returned by LoadSound. Use CreatePlayingAudio
+to create a playable instance from it.
 
 ### Properties
 #### handle
 Type: `uint32`
+
+The numeric ID of the audio asset.
 
 ### Operators
 #### ==
@@ -68,7 +114,7 @@ Signature:
 const AudioAsset& in
 ```
 
-No description given
+Implements the `==` operator.
 
 #### ==
 Return type: `bool`
@@ -78,7 +124,7 @@ Signature:
 uint32
 ```
 
-No description given
+Implements the `==` operator.
 
 #### =
 Return type: `AudioAsset`
@@ -88,7 +134,7 @@ Signature:
 AudioAsset & in
 ```
 
-No description given
+Implements the `=` operator.
 
 
 ## PlayingAudio
@@ -96,11 +142,14 @@ C++ type: `CE::Audio::Resources::PlayingAudioHandle`
 
 Flags: `Value`, `POD`, `AutoGetFlags`
 
-No description given
+A handle to an audio instance, returned by CreatePlayingAudio. Use it to
+control playback, effects, and sound settings.
 
 ### Properties
 #### handle
 Type: `uint32`
+
+The numeric ID of the audio instance.
 
 ### Operators
 #### ==
@@ -111,7 +160,7 @@ Signature:
 const PlayingAudio& in
 ```
 
-No description given
+Implements the `==` operator.
 
 #### ==
 Return type: `bool`
@@ -121,7 +170,7 @@ Signature:
 uint32
 ```
 
-No description given
+Implements the `==` operator.
 
 #### =
 Return type: `PlayingAudio`
@@ -131,7 +180,7 @@ Signature:
 const PlayingAudio & in
 ```
 
-No description given
+Implements the `=` operator.
 
 
 ## AudioDeviceInfo
@@ -139,24 +188,30 @@ C++ type: `CE::Core::Audio::AudioDeviceInfo`
 
 Flags: `Value`, `AutoGetFlags`
 
-No description given
+Information about an audio device, as returned by ListAudioDevices.
 
 ### Properties
 #### id
 Type: `uint32`
 
+The ID of the audio device.
+
 #### stereo
 Type: `bool`
+
+Whether the device supports stereo playback.
 
 #### name
 Type: `string`
 
+The name of the audio device.
+
 ### Behaviours
 #### Construct
-No description given
+Constructs a new value.
 
 #### Destruct
-No description given
+Destroys the value and releases owned resources.
 
 ### Operators
 #### =
@@ -167,7 +222,7 @@ Signature:
 const AudioDeviceInfo & in
 ```
 
-No description given
+Implements the `=` operator.
 
 #### ==
 Return type: `bool`
@@ -177,7 +232,7 @@ Signature:
 const AudioDeviceInfo & in
 ```
 
-No description given
+Implements the `==` operator.
 
 
 ## CE::Audio
@@ -185,23 +240,31 @@ No description given
 ### AudioType
 C++ type: `CE::Core::Audio::AudioType`
 
-No description given
+Specifies the category of an audio asset.
 
-Values:
+- SFX: A sound effect.
+- Music: A music track.
+- Error: Represents an error value.
 
-- `SFX`
-- `Music`
-- `Error`
+#### Values
+- `SFX`: The SFX value.
+- `Music`: The Music value.
+- `Error`: The Error value.
 
 ### AudioEffectType
 C++ type: `CE::Core::Audio::AudioEffect::Type`
 
-No description given
+Specifies the kind of audio effect.
 
-Values:
+- LowPass: Reduces frequencies above a cutoff.
+- HighPass: Reduces frequencies below a cutoff.
+- Reverb: Simulates the reflections of a space.
+- Delay: Repeats the sound after a time delay.
+- Chorus: Thickens the sound using modulated, delayed copies.
 
-- `LowPass`
-- `HighPass`
-- `Reverb`
-- `Delay`
-- `Chorus`
+#### Values
+- `LowPass`: The Low Pass value.
+- `HighPass`: The High Pass value.
+- `Reverb`: The Reverb value.
+- `Delay`: The Delay value.
+- `Chorus`: The Chorus value.

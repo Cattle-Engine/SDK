@@ -3,6 +3,17 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Graphics::Render2D::Text
 
+Documentation:
+  Title: 2D Fonts and Text
+  Description: |
+    Loads fonts and draws text in the 2D renderer.
+  Category: Rendering
+  Subcategory: 2D Text
+  Tags: [rendering, 2d, text, font, glyph]
+  Order: 25
+  Since: "0.1.0"
+  Stability: Stable
+
 ASClassFunctions:
   - Name: DrawText
     ReturnType: void

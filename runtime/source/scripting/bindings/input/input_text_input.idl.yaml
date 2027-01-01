@@ -1,6 +1,18 @@
 RegistrationPriority: 100
 ASNamespace: CE::Input::Text
 
+Documentation:
+  Title: Text Input
+  Description: |
+    Controls the text input state used to collect composed and editing text
+    for user interfaces.
+  Category: Input
+  Subcategory: Text
+  Tags: [input, text, keyboard, ime]
+  Order: 54
+  Since: "0.1.0"
+  Stability: Stable
+
 RequiredCppHeaders:
   - "ce_runtime/input/text.hpp"
 

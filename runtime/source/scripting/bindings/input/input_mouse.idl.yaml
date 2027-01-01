@@ -5,6 +5,17 @@ RequiredCppHeaders:
 
 ASNamespace: CE::Input::Mouse
 
+Documentation:
+  Title: Mouse Input
+  Description: |
+    Provides mouse position, movement, wheel, cursor, and button state bindings.
+  Category: Input
+  Subcategory: Mouse
+  Tags: [input, mouse, cursor, wheel, buttons]
+  Order: 53
+  Since: "0.1.0"
+  Stability: Stable
+
 ASEnums:
   - Name: MouseButtons
     CppType: CE::Input::MouseButtons

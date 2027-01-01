@@ -3,23 +3,70 @@ ASNamespace: CE::Graphics::Render2D::AnimatedTextures
 RequiredCppHeaders:
   - "ce_runtime/assets/animated_textures.hpp"
 
+Documentation:
+  Title: Animated Textures
+  Description: |
+    Provides functionality for loading 2D animations and controlling their
+    playback and appearance.
+
+    Load an animation definition with Load, then use CreateInstance to get an
+    AnimationInstance that can be controlled independently.
+  Category: Rendering
+  Subcategory: Rendering
+  Tags:
+    - graphics
+    - rendering
+    - 2d
+    - animation
+    - animated-texture
+    - sprite
+    - playback
+  Order: 24
+  Since: "0.1.0"
+  Stability: Stable
+
 ASTypes:
   - Name: AnimationInstance
     CppType: CE::Assets::Animations::AnimationInstanceHandle
     Flags: [Value, POD, AppClass, AppClassAllInts]
-    Description: A handle to an animation instance.
+    Description: |
+      A handle to an animation instance.
     Properties:
-      - {Type: uint, CppMember: index, ASMember: index}
-      - {Type: uint, CppMember: generation, ASMember: generation}
+      - Type: uint
+        CppMember: index
+        ASMember: index
+        Description: |
+          The index part of the handle.
+      - Type: uint
+        CppMember: generation
+        ASMember: generation
+        Description: |
+          The generation part of the handle.
     Methods:
-      - {Name: IsValid, ReturnType: bool, CppFunction: IsValid, CallingConvention: Generic, IsConst: true}
+      - Name: IsValid
+        ReturnType: bool
+        CppFunction: IsValid
+        CallingConvention: Generic
+        IsConst: true
+        Description: |
+          Returns whether the handle is valid.
+        Returns: |
+          true if the handle is valid; otherwise false.
 
 ASClassFunctions:
   - Name: Load
     ReturnType: bool
     Signature: "const string& in name, const string& in path"
     CppSignature: "const std::string&, const std::string&"
-    Description: Loads an animation definition from the VFS.
+    Description: |
+      Loads an animation definition from the VFS.
+    Parameters:
+      name: |
+        The name used to refer to the animation.
+      path: |
+        The VFS path of the animation definition.
+    Returns: |
+      true if the animation was loaded; otherwise false.
     Class: mAnimationManager
     CppMethod: Load
 
@@ -27,7 +74,13 @@ ASClassFunctions:
     ReturnType: bool
     Signature: "const string& in name"
     CppSignature: "const std::string&"
-    Description: Unloads an animation and invalidates its active instances.
+    Description: |
+      Unloads an animation and invalidates its active instances.
+    Parameters:
+      name: |
+        The name of the animation to unload.
+    Returns: |
+      true if the animation was unloaded; otherwise false.
     Class: mAnimationManager
     CppMethod: Unload
 
@@ -35,6 +88,13 @@ ASClassFunctions:
     ReturnType: bool
     Signature: "const string& in name"
     CppSignature: "const std::string&"
+    Description: |
+      Returns whether an animation is loaded.
+    Parameters:
+      name: |
+        The name of the animation to check.
+    Returns: |
+      true if the animation is loaded; otherwise false.
     Class: mAnimationManager
     CppMethod: IsLoaded
 
@@ -43,6 +103,13 @@ ASClassFunctions:
     CppReturnType: CE::Assets::Animations::AnimationInstanceHandle
     Signature: "const string& in animation_name"
     CppSignature: "const std::string&"
+    Description: |
+      Creates an instance of a loaded animation.
+    Parameters:
+      animation_name: |
+        The name of the animation to create an instance of.
+    Returns: |
+      A handle to the new instance.
     Class: mAnimationManager
     CppMethod: CreateInstance
     CallingConvention: Generic
@@ -51,6 +118,13 @@ ASClassFunctions:
     ReturnType: bool
     Signature: "const AnimationInstance& in instance"
     CppSignature: "const CE::Assets::Animations::AnimationInstanceHandle&"
+    Description: |
+      Destroys an animation instance.
+    Parameters:
+      instance: |
+        The instance to destroy.
+    Returns: |
+      true if the instance was destroyed; otherwise false.
     Class: mAnimationManager
     CppMethod: DeleteInstance
 
@@ -58,6 +132,13 @@ ASClassFunctions:
     ReturnType: bool
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: |
+      Returns whether the animation manager considers an instance valid.
+    Parameters:
+      instance: |
+        The instance to check.
+    Returns: |
+      true if the instance is valid; otherwise false.
     Class: mAnimationManager
     CppMethod: IsValid
 
@@ -65,6 +146,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: |
+      Plays an animation instance.
+    Parameters:
+      instance: |
+        The instance to play.
     Class: mAnimationManager
     CppMethod: Play
 
@@ -72,6 +158,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: |
+      Pauses an animation instance. Keeps the current frame
+    Parameters:
+      instance: |
+        The instance to pause.
     Class: mAnimationManager
     CppMethod: Pause
 
@@ -79,6 +170,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: |
+      Stops an animation instance. Sets the current frame to 0
+    Parameters:
+      instance: |
+        The instance to stop.
     Class: mAnimationManager
     CppMethod: Stop
 
@@ -86,6 +182,11 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
+    Description: |
+      Restarts an animation instance.
+    Parameters:
+      instance: |
+        The instance to restart.
     Class: mAnimationManager
     CppMethod: Restart
 
@@ -93,6 +194,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, uint frame"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, uint32_t"
+    Description: |
+      Moves an animation instance to a specific frame.
+    Parameters:
+      instance: |
+        The instance to seek.
+      frame: |
+        The frame to move to.
     Class: mAnimationManager
     CppMethod: Seek
 
@@ -100,6 +208,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, bool loop"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, bool"
+    Description: |
+      Sets whether an animation instance loops.
+    Parameters:
+      instance: |
+        The instance to change.
+      loop: |
+        Set to true to loop the animation or false to play it without looping.
     Class: mAnimationManager
     CppMethod: SetLooping
 
@@ -107,6 +222,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, float speed"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float"
+    Description: |
+      Sets the playback speed of an animation instance.
+    Parameters:
+      instance: |
+        The instance to change.
+      speed: |
+        The playback speed.
     Class: mAnimationManager
     CppMethod: SetPlaybackSpeed
 
@@ -114,6 +236,15 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, float x, float y"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float, float"
+    Description: |
+      Sets the position of an animation instance.
+    Parameters:
+      instance: |
+        The instance to move.
+      x: |
+        The x position.
+      y: |
+        The y position.
     Class: mAnimationManager
     CppMethod: SetPosition
 
@@ -121,6 +252,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, float rotation"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float"
+    Description: |
+      Sets the rotation of an animation instance.
+    Parameters:
+      instance: |
+        The instance to rotate.
+      rotation: |
+        The rotation to apply.
     Class: mAnimationManager
     CppMethod: SetRotation
 
@@ -128,6 +266,17 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, float x, float y, float rotation"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, float, float, float"
+    Description: |
+      Sets the position and rotation of an animation instance in one call.
+    Parameters:
+      instance: |
+        The instance to change.
+      x: |
+        The x position.
+      y: |
+        The y position.
+      rotation: |
+        The rotation to apply.
     Class: mAnimationManager
     CppMethod: SetTransform
 
@@ -135,6 +284,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, const Colour& in tint"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, CE::Renderer::Colour"
+    Description: |
+      Sets the tint colour of an animation instance.
+    Parameters:
+      instance: |
+        The instance to tint.
+      tint: |
+        The tint colour.
     Class: mAnimationManager
     CppMethod: SetTint
 
@@ -142,6 +298,13 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance, bool enabled"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle, bool"
+    Description: |
+      Enables or disables automatic rendering of an animation instance.
+    Parameters:
+      instance: |
+        The instance to change.
+      enabled: |
+        Set to true to render the instance automatically.
     Class: mAnimationManager
     CppMethod: SetAutoRender
 
@@ -149,6 +312,10 @@ ASClassFunctions:
     ReturnType: void
     Signature: "const AnimationInstance& in instance"
     CppSignature: "CE::Assets::Animations::AnimationInstanceHandle"
-    Description: Draws the current frame regardless of auto-render mode.
+    Description: |
+      Draws the current frame, regardless of auto-render mode.
+    Parameters:
+      instance: |
+        The instance to draw.
     Class: mAnimationManager
     CppMethod: DrawFrame

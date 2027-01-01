@@ -2,9 +2,35 @@ RegistrationPriority: 100
 
 ASNamespace: CE::Utils
 
-Documentation: |
-  Fast 64-bit hashing helpers. Use StreamingHasher when a hash is built from multiple
-  strings; Finalize returns the hash accumulated so far.
+Documentation:
+  Title: Hashing
+  Description: |
+    Fast 64-bit hashing helpers based on XXH3.
+
+    Use HashString for a single string. Use StreamingHasher when data is added
+    incrementally; call Finalize once all values have been added.
+  Category: Utilities
+  Subcategory: Hashing
+  Tags:
+    - hash
+    - hashing
+    - string-hash
+    - streaming-hash
+    - utilities
+    - xxh3
+  Order: 40
+  Since: "0.1.0"
+  Stability: Stable
+  ThreadSafety: A StreamingHasher instance must not be used concurrently.
+  Examples:
+    - |
+      uint64 hash = CE::Utils::HashString("hello");
+      string text = CE::Utils::HashToString(hash);
+    - |
+      CE::Utils::StreamingHasher hasher;
+      hasher.AddString("hello");
+      hasher.AddString("world");
+      uint64 hash = hasher.Finalize();
 
 RequiredCppHeaders:
   - "ce_runtime/common/utils/hasher.hpp"
@@ -12,7 +38,9 @@ RequiredCppHeaders:
 ASTypes:
   - Name: StreamingHasher
     CppType: CE::Utils::StreamingHasher
-    Description: A scoped incremental 64-bit hasher.
+    Description: |
+      A scoped incremental 64-bit hasher. Add strings with AddString, then call
+      Finalize to get the hash.
     Flags:
       - Value
 
@@ -34,14 +62,21 @@ ASTypes:
         CppSignature: const std::string&
         CppFunction: AddString
         CallingConvention: Generic
-        Description: Adds the bytes of a string to the hash stream.
+        Description: |
+          Adds the bytes of a string to the hash stream.
+        Parameters:
+          text: |
+            The string whose bytes are added to the hash.
 
       - Name: Finalize
         ReturnType: uint64
         CppReturnType: uint64_t
         CppFunction: Finalize
         CallingConvention: Generic
-        Description: Returns the 64-bit hash of all data added so far.
+        Description: |
+          Returns the 64-bit hash of all data added so far.
+        Returns: |
+          The accumulated 64-bit hash.
 
 ASFunctions:
   - Name: HashString
@@ -51,7 +86,13 @@ ASFunctions:
     CppSignature: const std::string&
     CppFunction: CE::Utils::Hash64
     CallingConvention: Generic
-    Description: Returns the 64-bit hash of a string.
+    Description: |
+      Returns the 64-bit hash of a string.
+    Parameters:
+      text: |
+        The string to hash.
+    Returns: |
+      The 64-bit hash of the string.
 
   - Name: HashToString
     ReturnType: string
@@ -60,4 +101,10 @@ ASFunctions:
     CppSignature: uint64_t
     CppFunction: CE::Utils::Hash2String
     CallingConvention: Generic
-    Description: Converts a 64-bit hash to its printable string representation.
+    Description: |
+      Converts a 64-bit hash to its printable string representation.
+    Parameters:
+      hash: |
+        The hash value to convert.
+    Returns: |
+      The printable string representation of the hash.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/ce-angelscript-idl.schema.json",
+  "$id": "https://raw.githubusercontent.com/Cattle-Engine/SDK/refs/heads/main/schemas/idl_schema.json",
   "title": "CE AngelScript Binding IDL",
   "type": "object",
   "additionalProperties": false,
@@ -13,7 +13,7 @@
       "minLength": 1
     },
     "Documentation": {
-      "type": "string"
+      "$ref": "#/$defs/DocumentationField"
     },
     "RequiredCppHeaders": {
       "type": "array",
@@ -68,6 +68,116 @@
     }
   },
   "$defs": {
+    "DocumentationField": {
+      "description": "Documentation can be a legacy plain-text description or a structured metadata object.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Documentation"
+        }
+      ]
+    },
+
+    "Documentation": {
+      "type": "object",
+      "description": "Documentation metadata. File-level metadata can be inherited by declarations.",
+      "properties": {
+        "Title": {
+          "type": "string"
+        },
+        "Description": {
+          "type": "string"
+        },
+        "Category": {
+          "type": "string"
+        },
+        "Subcategory": {
+          "type": "string"
+        },
+        "Tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "Order": {
+          "type": "integer"
+        },
+        "Since": {
+          "type": "string"
+        },
+        "Stability": {
+          "type": "string"
+        },
+        "Deprecated": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "ThreadSafety": {
+          "type": "string"
+        },
+        "Availability": {
+          "type": "string"
+        },
+        "SeeAlso": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Notes": {
+          "$ref": "#/$defs/DocumentationText"
+        },
+        "Warnings": {
+          "$ref": "#/$defs/DocumentationText"
+        },
+        "SideEffects": {
+          "$ref": "#/$defs/DocumentationText"
+        },
+        "Requirements": {
+          "$ref": "#/$defs/DocumentationText"
+        }
+      },
+      "additionalProperties": true
+    },
+
+    "DocumentationText": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+
+    "Parameters": {
+      "type": "object",
+      "description": "Parameter descriptions keyed by parameter name.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+
     "ASType": {
       "type": "object",
       "additionalProperties": false,
@@ -78,6 +188,9 @@
       "properties": {
         "Description": {
           "type": "string"
+        },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
         },
         "Name": {
           "type": "string",
@@ -144,6 +257,9 @@
         "Description": {
           "type": "string"
         },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
         "Type": {
           "type": "string",
           "minLength": 1
@@ -166,6 +282,12 @@
         "CppFunction"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
         "Signature": {
           "type": "string"
         },
@@ -184,6 +306,15 @@
       ],
       "properties": {
         "Description": {
+          "type": "string"
+        },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
+        "Returns": {
           "type": "string"
         },
         "Type": {
@@ -216,6 +347,15 @@
       ],
       "properties": {
         "Description": {
+          "type": "string"
+        },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
+        "Returns": {
           "type": "string"
         },
         "Name": {
@@ -258,6 +398,15 @@
         "ReturnType"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
+        "Returns": {
+          "type": "string"
+        },
         "Operator": {
           "type": "string",
           "minLength": 1
@@ -306,6 +455,15 @@
         "Description": {
           "type": "string"
         },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
+        "Returns": {
+          "type": "string"
+        },
         "Name": {
           "type": "string",
           "minLength": 1
@@ -348,6 +506,9 @@
         "Name"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
         "Name": {
           "type": "string",
           "minLength": 1
@@ -378,6 +539,9 @@
         "Value"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
         "Name": {
           "type": "string",
           "minLength": 1
@@ -404,6 +568,9 @@
         "Target"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
         "Name": {
           "type": "string",
           "minLength": 1
@@ -425,6 +592,9 @@
         "Name"
       ],
       "properties": {
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
         "Name": {
           "type": "string",
           "minLength": 1
@@ -444,6 +614,15 @@
       ],
       "properties": {
         "Description": {
+          "type": "string"
+        },
+        "Documentation": {
+          "$ref": "#/$defs/DocumentationField"
+        },
+        "Parameters": {
+          "$ref": "#/$defs/Parameters"
+        },
+        "Returns": {
           "type": "string"
         },
         "Name": {
